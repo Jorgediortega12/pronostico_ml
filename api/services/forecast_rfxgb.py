@@ -327,11 +327,27 @@ def _load_artifact_cached(path: str, mtime: float) -> dict:
     return joblib.load(path)
 
 
-def load_artifact(model_id: int, models_dir: Optional[Union[str, Path]] = None) -> dict:
-    """Carga el artefacto v2 de ``model_id`` (1 RF, 2 XGB). Cacheado por ruta+mtime."""
+def _artifact_dir(model_id: int, models_dir: Optional[Union[str, Path]], tenant_id: Optional[str]) -> Path:
+    """Carpeta del artefacto: ``models_dir`` explícito > champion del tenant (registry de reentrenamiento) > incluido."""
     if model_id not in MODEL_DIRS:
         raise ValueError(f"model_id no soportado: {model_id} (solo 1=RF, 2=XGB)")
-    d = Path(models_dir) if models_dir is not None else MODEL_DIRS[model_id]
+    if models_dir is not None:
+        return Path(models_dir)
+    if tenant_id:
+        from api.services.model_registry import resolve_champion_dir
+
+        champ = resolve_champion_dir(tenant_id, model_id)
+        if champ is not None and (champ / ARTIFACT_FILE).exists():
+            return champ
+    return MODEL_DIRS[model_id]
+
+
+def load_artifact(model_id: int, models_dir: Optional[Union[str, Path]] = None, tenant_id: Optional[str] = None) -> dict:
+    """Carga el artefacto v2 de ``model_id`` (1 RF, 2 XGB). Cacheado por ruta+mtime.
+
+    Con ``tenant_id`` usa el champion de ese tenant si existe en el registry (``ML_ARTIFACTS_DIR``); sin registry
+    o sin champion, el artefacto incluido en ``api/models`` (comportamiento previo)."""
+    d = _artifact_dir(model_id, models_dir, tenant_id)
     path = d / ARTIFACT_FILE
     if not path.exists():
         raise FileNotFoundError(f"no existe el artefacto {path}; ejecute training/forecast_rfxgb/train.py")
@@ -350,9 +366,9 @@ ONLINE_REFIT_CACHE_MAX = 32
 _ONLINE_REFIT_CACHE = SingleFlightLRU(ONLINE_REFIT_CACHE_MAX)
 
 
-def artifact_fingerprint(model_id: int, models_dir: Optional[Union[str, Path]] = None) -> str:
+def artifact_fingerprint(model_id: int, models_dir: Optional[Union[str, Path]] = None, tenant_id: Optional[str] = None) -> str:
     """Huella del artefacto en disco (mtime_ns + tamaño): cambia si se reentrena/sustituye el ``.joblib``."""
-    d = Path(models_dir) if models_dir is not None else MODEL_DIRS[model_id]
+    d = _artifact_dir(model_id, models_dir, tenant_id)
     st = (d / ARTIFACT_FILE).stat()
     return f"{st.st_mtime_ns}-{st.st_size}"
 
@@ -399,6 +415,7 @@ def predict_monthly(
     post_break_factor: float = 1.0,
     models_dir: Optional[Union[str, Path]] = None,
     artifact: Optional[dict] = None,
+    tenant_id: Optional[str] = None,
 ) -> pd.DataFrame:
     """Pronóstico mensual (kWh) de ``start`` a ``end`` (inclusive, por mes) con el modelo v2.
 
@@ -414,7 +431,7 @@ def predict_monthly(
             Sus datos (escala distinta) no se usan como historia.
         post_break_factor: fracción del mercado (0-1] a aplicar a los meses pronosticados ``>=
             market_break_month``. Por defecto 1.0 = todo en escala de mercado completo.
-        models_dir / artifact: para tests o artefactos alternativos.
+        models_dir / artifact: para tests o artefactos alternativos. tenant_id: champion del tenant (registry).
 
     Returns:
         DataFrame con ``fecha`` (inicio de mes), ``demanda_kwh``, ``demanda_mercado_completo_kwh``,
@@ -440,7 +457,7 @@ def predict_monthly(
     horizon = (end_m.year - last.year) * 12 + end_m.month - last.month
     if horizon > MAX_INFERENCE_HORIZON:
         raise ValueError(f"horizonte {horizon} meses > {MAX_INFERENCE_HORIZON} desde el último dato ({last:%Y-%m})")
-    art = artifact if artifact is not None else load_artifact(model_id, models_dir)
+    art = artifact if artifact is not None else load_artifact(model_id, models_dir, tenant_id)
     pred = predict_from_artifact(art, s, horizon)
     out = pd.DataFrame({"fecha": pred.index, "demanda_mercado_completo_kwh": pred.to_numpy()})
     out["h"] = np.arange(1, len(out) + 1)

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Microservicio ML: solo expone el cómputo que el backend Node (pronostico) consume.
-from .router import autenticacion, forecast, mpm
+from .router import autenticacion, forecast, mpm, retrain
 
 # NOTA: este servicio NO crea tablas (create_all). El esquema lo administra el
 # proyecto "pronostico" (Node). Aquí solo se leen/escriben las tablas ya existentes.
@@ -48,6 +48,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 app.include_router(autenticacion.router, prefix="/v1/autenticacion")
 app.include_router(forecast.router, prefix="/v1/forecast")
 app.include_router(mpm.router, prefix="/v1/mpm")
+app.include_router(retrain.router, prefix="/v1/retrain")
 
 
 @app.get("/")

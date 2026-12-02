@@ -27,6 +27,11 @@ COPY ./instantclient_11_2 /api/instantclient_11_2
 ENV LD_LIBRARY_PATH=/api/instantclient_11_2
 ENV ENV=production
 
+# Modelos reentrenados por empresa (registry): montar un volumen para que sobrevivan a los redeploys
+ENV ML_ARTIFACTS_DIR=/data/models_runtime
+RUN mkdir -p /data/models_runtime
+VOLUME /data/models_runtime
+
 # Exponer el puerto donde correrá FastAPI
 EXPOSE 8000
 

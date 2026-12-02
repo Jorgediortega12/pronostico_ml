@@ -88,13 +88,16 @@ def contract_month_labels(fechas: pd.Series, model_id: int) -> list:
 
 
 def predict_v2_full_scale(model_id: int, hist_serie: pd.Series, start_m: pd.Timestamp,
-                          end_m: pd.Timestamp, corte=None) -> tuple:
+                          end_m: pd.Timestamp, corte=None, tenant_id: str = None) -> tuple:
     """Pronóstico v2 (ids 1/2/3) en escala de mercado completo, desde el mes siguiente al último real usable
     anterior a ``start_m`` hasta ``end_m`` (inclusive).
 
     Devuelve ``(forecast, historia_previa, info)``: ``forecast`` es una Serie (kWh) indexada por inicio de mes
     que también cubre los meses entre el último real y ``start_m`` (necesarios para totales anuales), e
     ``historia_previa`` son los reales usados (< ``start_m``, < ``corte``).
+
+    ``tenant_id``: si el tenant tiene un champion reentrenado (``api/services/model_registry``) se usa en lugar del
+    artefacto incluido; sin registry el comportamiento es idéntico al anterior.
     """
     from api.services import forecast_rfxgb, forecast_sarimax
 
@@ -109,27 +112,28 @@ def predict_v2_full_scale(model_id: int, hist_serie: pd.Series, start_m: pd.Time
         raise ValueError("Rango de pronóstico vacío")
     ref_fn = None  # pronosticador de referencia para la correccion de nivel (solo con LEVEL_ADAPT=1)
     if model_id in (1, 2):
-        art = forecast_rfxgb.load_artifact(model_id)
+        art = forecast_rfxgb.load_artifact(model_id, tenant_id=tenant_id)
         refit = _month_ts(art.get("train_last_month")) >= fc_start
         if refit:
             # Hindcast: el artefacto vio meses >= fc_start -> se re-entrena con la historia disponible (misma
             # config) para que el error mostrado sea fuera de muestra (igual que SARIMAX refit="auto").
             art = forecast_rfxgb.refit_from_artifact_cached(
-                model_id, hist, art, fingerprint=forecast_rfxgb.artifact_fingerprint(model_id))
-        df = forecast_rfxgb.predict_monthly(model_id, hist, fc_start, end_m, market_break_month=corte, artifact=art)
+                model_id, hist, art, fingerprint=forecast_rfxgb.artifact_fingerprint(model_id, tenant_id=tenant_id))
+        df = forecast_rfxgb.predict_monthly(model_id, hist, fc_start, end_m, market_break_month=corte, artifact=art,
+                                            tenant_id=tenant_id)
         fc = pd.Series(df["demanda_mercado_completo_kwh"].to_numpy(dtype=float),
                        index=pd.DatetimeIndex(df["fecha"]))
         info = {"nombre": df.attrs.get("model_name"), "entrenado_hasta": art.get("train_last_month"),
                 "reestimado": bool(refit)}
         if forecast_level.applies_to(model_id):
-            ref_fn = forecast_level.ref_fn_rfxgb(model_id, forecast_rfxgb.load_artifact(model_id),
-                                                 forecast_rfxgb.artifact_fingerprint(model_id))
+            ref_fn = forecast_level.ref_fn_rfxgb(model_id, forecast_rfxgb.load_artifact(model_id, tenant_id=tenant_id),
+                                                 forecast_rfxgb.artifact_fingerprint(model_id, tenant_id=tenant_id))
     elif model_id == 3:
-        df = forecast_sarimax.predict_monthly(hist, fc_start, end_m, exclude_from=corte)
+        df = forecast_sarimax.predict_monthly(hist, fc_start, end_m, exclude_from=corte, tenant_id=tenant_id)
         fc = pd.Series(df["prediccion"].to_numpy(dtype=float), index=pd.DatetimeIndex(df["fecha"]))
         info = {"nombre": df.attrs.get("modelo"), "reestimado": bool(df.attrs.get("refit"))}
         if forecast_level.applies_to(model_id):
-            ref_fn = forecast_level.ref_fn_sarimax(corte)
+            ref_fn = forecast_level.ref_fn_sarimax(corte, tenant_id)
     else:
         raise ValueError(f"Modelo v2 no soportado: id={model_id}")
     expected = _months_between(fc_start, end_m) + 1
@@ -195,7 +199,7 @@ def v2_annual_totals(years: dict, hist_prev: pd.Series, fc: pd.Series, years_to_
 
 
 def run_v2_forecast(model_id: int, hist_serie: pd.Series, corte, start_m: pd.Timestamp, years_to_predict,
-                    years: dict) -> dict:
+                    years: dict, tenant_id: str = None) -> dict:
     """Rama v2 completa (ids 1/2/3): pronóstico hasta diciembre del último año pedido, relleno de los huecos
     internos del año del último real con el pronóstico del modelo (pronosticando desde el primer hueco) y
     totales anuales.
@@ -203,11 +207,12 @@ def run_v2_forecast(model_id: int, hist_serie: pd.Series, corte, start_m: pd.Tim
     Devuelve un dict con ``fc`` (Serie), ``years``, ``estimated_years``, ``fixed_by_year`` e ``info``.
     """
     fc_end = pd.Timestamp(year=max(years_to_predict), month=12, day=1)
-    fc, hist_prev, info = predict_v2_full_scale(model_id, hist_serie, start_m, fc_end, corte)
+    tenant_kw = {"tenant_id": tenant_id} if tenant_id else {}
+    fc, hist_prev, info = predict_v2_full_scale(model_id, hist_serie, start_m, fc_end, corte, **tenant_kw)
     gaps = v2_internal_gaps(hist_prev)
     gap_fill = None
     if len(gaps):
-        fc_gap, _, _ = predict_v2_full_scale(model_id, hist_serie, gaps[0], gaps[-1], corte)
+        fc_gap, _, _ = predict_v2_full_scale(model_id, hist_serie, gaps[0], gaps[-1], corte, **tenant_kw)
         gap_fill = fc_gap.reindex(gaps)
         info["meses_hueco_rellenados"] = [f"{m:%Y-%m}" for m in gaps]
     years_out, estimated, fixed = v2_annual_totals(years, hist_prev, fc, years_to_predict, start_m, gap_fill)
@@ -240,6 +245,7 @@ except Exception as _climate_import_error:
 # Historia limpia por petición (usa training.common; la raíz del backend ya está en sys.path arriba). Import
 # NO defensivo a propósito: sin `training/` la API falla al arrancar en vez de degradar en silencio.
 from api.services.forecast_history import division_from_config, load_clean_history_session  # noqa: E402
+from api.services.model_registry import tenant_id_from_bind  # noqa: E402
 
 # Medianas históricas de ONI por fase ENSO (dataset_mensual.csv). Usadas
 # cuando el cliente envía `enso_phase_by_month` para forzar la fase de un mes.
@@ -2091,7 +2097,8 @@ class ForecastService:
                 # annual_predictions histórico de la BD). Ver run_v2_forecast / v2_annual_totals.
                 hist = load_clean_history_session(db, division)
                 v2_start_m = start_date.to_period('M').to_timestamp()
-                v2 = run_v2_forecast(search.id, hist.serie, hist.corte, v2_start_m, years_to_predict, years)
+                v2 = run_v2_forecast(search.id, hist.serie, hist.corte, v2_start_m, years_to_predict, years,
+                                     tenant_id=tenant_id_from_bind(db))
                 v2_info = dict(v2["info"])
                 ajuste_nivel = v2_info.pop("ajuste_nivel", None)
                 model_info.update(v2_info)

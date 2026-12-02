@@ -303,7 +303,14 @@ class Artifact:
         return cls(**json.loads(Path(path).read_text(encoding="utf-8")))
 
 
-def load_artifact(model_dir: Union[str, Path, None] = None) -> Artifact:
+def load_artifact(model_dir: Union[str, Path, None] = None, tenant_id: Optional[str] = None) -> Artifact:
+    """Artefacto SARIMAX: ``model_dir`` explícito > champion del tenant (registry de reentrenamiento) > incluido."""
+    if model_dir is None and tenant_id:
+        from api.services.model_registry import resolve_champion_dir
+
+        champ = resolve_champion_dir(tenant_id, 3)
+        if champ is not None and (champ / ARTIFACT_FILE).exists():
+            return Artifact.load(champ / ARTIFACT_FILE)
     return Artifact.load(Path(model_dir or MODEL_DIR) / ARTIFACT_FILE)
 
 
@@ -346,6 +353,7 @@ def predict_monthly(
     refit: Union[str, bool] = "auto",
     exclude_from: Optional[DateLike] = None,
     min_history_months: int = 36,
+    tenant_id: Optional[str] = None,
 ) -> pd.DataFrame:
     """Pronóstico mensual en ``[start, end]`` (meses inclusive) usando solo reales anteriores a ``start``.
 
@@ -358,6 +366,7 @@ def predict_monthly(
         exclude_from: primer mes que NO debe usarse aunque sea ``< start`` (p. ej. primer mes post-división de
             mercado, cuya escala es distinta).
         min_history_months: mínimo de meses reales requeridos.
+        tenant_id: usa el champion del tenant si existe en el registry (si no se pasa ``artifact``/``model_dir``).
 
     Returns:
         DataFrame con columnas ``fecha`` (inicio de mes), ``prediccion`` (kWh, escala mercado completo) y
@@ -366,7 +375,7 @@ def predict_monthly(
     start_m, end_m = _month(start), _month(end)
     if end_m < start_m:
         raise ValueError("end debe ser >= start")
-    art = artifact or load_artifact(model_dir)
+    art = artifact or load_artifact(model_dir, tenant_id)
 
     hist = _as_monthly(history_monthly_series).dropna()
     hist = hist[hist.index < start_m]

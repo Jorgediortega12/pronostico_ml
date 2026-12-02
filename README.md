@@ -224,3 +224,42 @@ la API en hindcast es fuera de muestra solo para ids 1-3.
   hecho desde el primer hueco (`modelo.meses_hueco_rellenados`).
 - `growth` del año previo a `start_date` cuando está incompleto en la BD se estima con reales + pronóstico
   (`modelo.anios_completados_con_pronostico`); `annual_predictions` histórico sigue saliendo de la BD.
+
+## Reentrenamiento por empresa (`/v1/retrain`)
+
+Monitoreo, reentrenamiento manual/automático y promoción segura (champion/challenger) de los modelos mensuales
+1 RF, 2 XGBoost, 3 SARIMAX y 4 Clima+ONI (este último solo se evalúa: no tiene pesos). Contrato completo y reglas
+de negocio: `docs/work/12_reentrenamiento/PLAN.md`; diseño y decisiones: `docs/work/12_reentrenamiento/ml/`.
+
+- **Registry por empresa** (`api/services/model_registry.py`): `ML_ARTIFACTS_DIR/<tenant_id>/` con `registry.json`
+  (champion, versiones, métricas, config, ranking), `jobs.json` y una carpeta por versión (`rf/`, `xgb/`, `sarimax/`).
+  `tenant_id = sha256("host:puerto/basededatos")[:16]` (sin usuario ni clave). Por defecto `api/models_runtime`
+  (ignorado por git); en Docker `/data/models_runtime` declarado como `VOLUME` (monte un volumen persistente).
+  Se conservan las últimas 5 versiones; el champion nunca se poda. Escritura atómica (directorio temporal +
+  `os.replace`; el puntero champion solo cambia cuando la versión está completa).
+- **Sin registry nada cambia**: la inferencia (`/v1/forecast/*`) resuelve el champion de la empresa de la petición y,
+  si no existe, usa los artefactos incluidos en `api/models`.
+- **Evaluación**: walk-forward reciente (últimos `RETRAIN_EVAL_ORIGINS`=12 orígenes mensuales, h=1..12, misma
+  limpieza que la inferencia, sin COVID ni post-quiebre, métricas crudas) sobre los mismos puntos para todos los
+  modelos. Promueve solo si `mape_challenger < mape_champion*(1-margen)` (margen 0.02) y `|sesgo|` no empeora más
+  de 1 pp (champion "como se sirve" vs challenger reajustado por origen; criterio conservador). `mejor_modelo` usa
+  una base común y honesta distinta: los 4 modelos se evalúan siempre con su configuración vigente reajustada en cada
+  origen (sin ver el futuro) sobre el mismo soporte, así el champion congelado no tiene ventaja y el ranking no cambia
+  al promover. Menor MAPE h1-12 (empate < 0.1 pp: menor |sesgo|); el baseline naive+drift no compite. Antes del primer
+  reentreno (o si un modelo falló) todos usan la selección histórica del artefacto incluido (`base_ranking:"historico"`).
+  `job.mejor_modelo` y `status.mejor_modelo` salen de la misma función.
+- **Enfriamiento** (`cooldown_dias`, def. 7, 0-60): si la última corrida terminó con todos los modelos en
+  `sin_cambio`/`descartado` hace menos de `cooldown_dias`, `check` no vuelve a pedir reentrenar solo por `mape_alto`/`degradacion`
+  (razón informativa `cooldown`); un mes nuevo de datos (`nuevo_mes_txf`) y `force` lo saltan. 0 lo desactiva.
+- **Errores**: los mensajes de error ocultan URLs, host, usuario, puerto, nombre de BD e IPs; los fallos de BD devuelven un mensaje genérico.
+- **Limitación conocida (M1)**: `check` mide el error reciente con el champion servido; justo después de entrenar con el
+  último mes esa ventana es dentro de muestra y `mape_alto`/`degradacion` quedan ciegos hasta que lleguen meses nuevos
+  (`nuevo_mes_txf` cubre ese caso).
+- **Jobs**: `POST /v1/retrain/run` responde 202 y trabaja en un hilo (uno por empresa; 409 si hay uno activo).
+  Consultar `GET /v1/retrain/jobs/{job_id}` (estado persistido en `jobs.json`).
+- Endpoints (JWT; `database_url` por petición como el resto): `GET /status`, `POST /check`, `POST /run`,
+  `GET /jobs/{id}`, `POST /rollback`, `GET|PUT /config`. Los errores no incluyen `database_url`.
+- Pruebas: `python -m pytest tests/retrain` (sintéticas, sin BD; los tests de `test_router.py` requieren `httpx`,
+  `pip install httpx`; `test_integration_db.py` se omite sin BD). Para humo local sin la BD real ver
+  `docs/work/12_reentrenamiento/ml/seed_smoke.py`.
+- Notas de entorno: `statsmodels 0.14.4` falla con `scipy >= 1.16` (`fmin_l_bfgs_b() ... 'disp'`); use `scipy==1.15.x`.

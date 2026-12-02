@@ -54,14 +54,14 @@ def ref_fn_rfxgb(model_id: int, artifact: dict, fingerprint: str):
     return ref_fn
 
 
-def ref_fn_sarimax(corte=None):
+def ref_fn_sarimax(corte=None, tenant_id=None):
     """Pronostico de referencia SARIMAX (parametros re-estimados solo con la historia de referencia)."""
     from api.services import forecast_sarimax
 
     def ref_fn(hist_ref: pd.Series, h: int) -> pd.Series:
         last = hist_ref.index.max()
         df = forecast_sarimax.predict_monthly(hist_ref, last + pd.offsets.MonthBegin(1), last + pd.offsets.MonthBegin(h),
-                                              refit=True, exclude_from=corte)
+                                              refit=True, exclude_from=corte, tenant_id=tenant_id)
         return pd.Series(df["prediccion"].to_numpy(dtype=float), index=pd.DatetimeIndex(df["fecha"]))
 
     return ref_fn

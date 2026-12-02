@@ -14,3 +14,6 @@ __pycache__/
 docs/work/backup_modelos_originales/
 Test_screenshots/
 afinia2.backup
+
+# modelos reentrenados por tenant (registry en tiempo de ejecucion; ML_ARTIFACTS_DIR)
+api/models_runtime/
