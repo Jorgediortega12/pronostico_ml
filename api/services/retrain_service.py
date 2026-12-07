@@ -41,6 +41,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from api.services import forecast_rfxgb, forecast_sarimax
+from api.services.climate_history import climate_frame, tramo_contiguo
 from api.services.demand_config_service import DemandConfigService
 from api.services.forecast_cache import RETRAIN_SEMAPHORE
 from api.services.forecast_history import division_from_config, load_clean_history_session
@@ -76,7 +77,6 @@ BIAS_SLACK_PP = 1.0
 MAX_JOBS_KEPT = 50
 
 CLIMATE_DIR = Path(__file__).resolve().parents[1] / "models" / "climate_model"
-CLIMATE_DATASET = Path(__file__).resolve().parents[2] / "training" / "forecast_climate" / "artifacts" / "dataset_mensual.csv"
 
 _URL_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9+.-]*://\S+")
 
@@ -189,19 +189,6 @@ def _climate_spec():
     return clima_v3, clima_v3.spec_from_dict(info["spec"])
 
 
-def climate_frame(serie: pd.Series) -> pd.DataFrame:
-    """Historia para id 4: demanda del tenant + ONI del dataset incluido (el ONI no depende de la empresa)."""
-    oni = pd.read_csv(CLIMATE_DATASET, usecols=["year", "month", "oni_actual"])
-    oni_s = pd.Series(oni["oni_actual"].to_numpy(float),
-                      index=pd.DatetimeIndex(pd.to_datetime(dict(year=oni["year"], month=oni["month"], day=1))))
-    df = pd.DataFrame({"demand_value": serie.astype(float)})
-    df["oni_actual"] = oni_s.reindex(df.index)
-    df = df.dropna()
-    df.insert(0, "month", df.index.month)
-    df.insert(0, "year", df.index.year)
-    return df.reset_index(drop=True)
-
-
 def climate_predictor(serie: pd.Series) -> Callable:
     mod, spec = _climate_spec()
     frame = climate_frame(serie)
@@ -210,18 +197,14 @@ def climate_predictor(serie: pd.Series) -> Callable:
     def fn(train: pd.Series, horizon: int):
         origin = pd.Timestamp(train.attrs["origen"])
         h = frame[key <= origin.year * 12 + origin.month]
-        k = (h["year"] * 12 + h["month"]).to_numpy()
-        # sin ONI/serie contigua hasta el origen el modelo no se puede evaluar en ese origen: NaN (se excluye
+        # sin serie contigua hasta el origen el modelo no se puede evaluar en ese origen: NaN (se excluye
         # de la comparación por soporte común, igual para todos los modelos)
-        if len(h) < mod.MIN_HISTORY_MONTHS or k[-1] != origin.year * 12 + origin.month:
+        if h.empty or h["year"].iloc[-1] * 12 + h["month"].iloc[-1] != origin.year * 12 + origin.month:
             return np.full(horizon, np.nan)
-        cut = len(k) - 1
-        while cut > 0 and k[cut] - k[cut - 1] == 1:
-            cut -= 1
-        h = h.iloc[cut:]
+        h = tramo_contiguo(h)
         if len(h) < mod.MIN_HISTORY_MONTHS:
             return np.full(horizon, np.nan)
-        return mod.predict_v3(h.reset_index(drop=True), horizon, spec).to_numpy()
+        return mod.predict_v3(h, horizon, spec).to_numpy()
 
     return fn
 

@@ -231,6 +231,7 @@ try:
         _sys.path.insert(0, str(_BACKEND_ROOT))
     from training.forecast_climate import features as climate_features
     from training.forecast_climate import clima_v3 as climate_v3
+    from api.services import climate_history
     from training.forecast_climate.postprocess_calibration import (
         apply_correctors as climate_apply_correctors,
         load_corrector_artifact as climate_load_corrector_artifact,
@@ -238,6 +239,7 @@ try:
 except Exception as _climate_import_error:
     climate_features = None
     climate_v3 = None
+    climate_history = None
     climate_apply_correctors = None
     climate_load_corrector_artifact = None
     print(f"[climate_model] No se pudo importar el soporte del modelo climático: {_climate_import_error}")
@@ -490,14 +492,10 @@ class DemandPredictor:
                     print(f"[climate_model] No se pudo cargar el corrector post-predicción: {corrector_error}")
                     self.climate_corrector = None
 
-                # Histórico real de clima + ONI + demanda (mensual/anual),
-                # usado como base para proyectar clima/ONI futuros vía
-                # climatología estacional + features.project_oni_future.
-                # A diferencia de id=1/2/3, este modelo no depende de que el
-                # usuario suministre variables macro futuras.
-                _climate_artifacts_dir = _BACKEND_ROOT / 'training' / 'forecast_climate' / 'artifacts'
-                self.climate_hist_monthly = pd.read_csv(_climate_artifacts_dir / 'dataset_mensual.csv')
-                self.climate_hist_annual = pd.read_csv(_climate_artifacts_dir / 'dataset_anual.csv')
+                # Histórico de clima + ONI + demanda (mensual/anual) del MERCADO DE REFERENCIA. La API lo
+                # sustituye por la demanda de la empresa (`usar_historia`) antes de pronosticar; el uso directo
+                # sin base (tests, scripts de entrenamiento) trabaja con la referencia.
+                self.climate_hist_monthly, self.climate_hist_annual = climate_history.reference_datasets()
 
                 # v3 (nivel reciente + deriva + beta ENSO, base mensual): hiperparametros en climate_v3.json
                 # (no hay pesos: nivel/estacionalidad/beta se re-estiman en cada llamada con el historico
@@ -514,6 +512,20 @@ class DemandPredictor:
                     self.climate_v3_spec = None
         except Exception as e:
             print(f"Error al cargar el modelo: {str(e)}")
+
+    def usar_historia(self, serie: pd.Series) -> None:
+        """Modelo id=4: sustituye la demanda de referencia por la de la empresa (``serie`` mensual limpia, la de
+        ``load_clean_history_session``). Fuera de ``__init__`` a propósito: allí los errores solo se imprimen y
+        se acabaría pronosticando con la demanda de referencia."""
+        mensual, anual = climate_history.climate_datasets(serie)
+        if len(mensual) < climate_v3.MIN_HISTORY_MONTHS:
+            raise ValueError(
+                f"No hay histórico suficiente de demanda de la empresa para el modelo climático "
+                f"({len(mensual)} meses < {climate_v3.MIN_HISTORY_MONTHS})."
+            )
+        self.climate_hist_monthly, self.climate_hist_annual = mensual, anual
+        # Solo con historia de empresa: v2 necesita la referencia para medir su escala.
+        self.climate_ref_monthly = climate_history.reference_datasets()[0]
 
     def _get_enso(self, year: int) -> int:
         """
@@ -1297,8 +1309,8 @@ class DemandPredictor:
         })
 
     def _last_real_year(self, atypical_years=None):
-        """Último año real disponible en self.climate_hist_annual (cargado
-        íntegro en __init__, sin truncar por cutoff), respetando el mismo
+        """Último año real disponible en self.climate_hist_annual (historia
+        íntegra, sin truncar por cutoff), respetando el mismo
         filtro de atypical_years que predict_future_climate aplica
         internamente antes de determinar last_hist_year."""
         df = self.climate_hist_annual
@@ -1319,8 +1331,11 @@ class DemandPredictor:
             ha = self.climate_hist_annual
             cutoff_year = int(ha.loc[ha['n_meses'] >= 12, 'year'].max()) if 'n_meses' in ha.columns else int(ha['year'].max())
         level_spec = forecast_level.load_config()[0] if forecast_level.applies_to(4) else None
+        # Solo el último tramo sin huecos anterior al inicio pedido (igual que la evaluación del reentrenamiento).
+        hist = self.climate_hist_monthly.sort_values(['year', 'month'])
+        antes = (hist['year'] * 12 + hist['month'] - 1) < (int(cutoff_year) + 1) * 12 + int(start_month) - 1
         res = climate_v3.predict_years(
-            self.climate_hist_monthly, cutoff_year=int(cutoff_year), forecast_years=int(forecast_years),
+            climate_history.tramo_contiguo(hist[antes]), cutoff_year=int(cutoff_year), forecast_years=int(forecast_years),
             spec=self.climate_v3_spec, start_month=int(start_month), enso=enso, level_spec=level_spec,
         )
         results = res[['fecha', 'prediccion']].copy()
@@ -1359,7 +1374,7 @@ class DemandPredictor:
         `predict_future_xgrf`, pero SIN requerir variables macro futuras
         suministradas por el usuario: el clima y el ONI futuros se generan
         internamente a partir de `self.climate_hist_monthly` /
-        `self.climate_hist_annual` (histórico real cargado en __init__),
+        `self.climate_hist_annual` (ver `usar_historia`),
         usando climatología estacional simple (promedio histórico del mismo
         mes de los últimos `n_years_clim` años) para temperatura/humedad/
         viento/lluvia/días calurosos, y `features.project_oni_future` para
@@ -1454,6 +1469,15 @@ class DemandPredictor:
                     )
 
             last_hist_year = int(hist_annual['year'].max())
+
+            # Pesos, escaladores y corrector de v2 están ajustados a la escala del mercado de referencia (el
+            # Ridge trabaja sobre log de la demanda, no es invariante de escala): la historia de la empresa se
+            # lleva a esa escala y el resultado se devuelve a la suya. Sin `usar_historia` (historia de
+            # referencia o la que inyecta el entrenamiento) no se reescala.
+            ref = getattr(self, 'climate_ref_monthly', None)
+            escala = 1.0 if ref is None else climate_history.escala_vs_referencia(hist_monthly, ref)
+            hist_monthly['demand_value'] = hist_monthly['demand_value'] / escala
+            hist_annual['demand_total'] = hist_annual['demand_total'] / escala
 
             # El último mes real disponible puede no ser diciembre (año en
             # curso incompleto). Los años objetivo del pronóstico anual son
@@ -1766,6 +1790,10 @@ class DemandPredictor:
                 monthly_df['year'].astype(str) + '-' + monthly_df['month'].astype(str) + '-01'
             )
             monthly_df = monthly_df.sort_values('fecha').reset_index(drop=True)
+
+            # De vuelta a la escala de la empresa.
+            for col in ('prediccion', 'prediccion_cruda', 'prediccion_ajustada'):
+                monthly_df[col] = monthly_df[col] * escala
 
             results = monthly_df[['fecha', 'prediccion', 'prediccion_cruda', 'prediccion_ajustada']]
 
@@ -2208,9 +2236,13 @@ class ForecastService:
                     raise ValueError(f"Error en la predicción SARIMAX: {str(e)}")
 
             elif search.id == 4:
+                # Demanda de la base de la petición (misma historia limpia y cortada en la división que ids 1-3).
+                # Fuera del try para que un fallo de base lo trate el manejador de SQLAlchemy.
+                hist_clima = load_clean_history_session(db, division).serie
                 try:
                     model_path_name = 'api/models/climate_model/'
                     predictor = DemandPredictor(model_path=model_path_name)
+                    predictor.usar_historia(hist_clima)
 
                     # Como el original (GMR Atenea): NO excluir años atípicos (GMR_type_year,
                     # ATIPICO 2020/2021) del histórico que ancla la inferencia: el lag-1 y el
@@ -2234,7 +2266,7 @@ class ForecastService:
                     else:
                         model_info.update({"nombre": "clima_oni_v2", "n_years_shape": climate_n_years_shape})
 
-                    # El histórico climático (CSV) llega hasta last_real_year; el modelo emite los años
+                    # La historia de la empresa llega hasta last_real_year; el modelo emite los años
                     # cutoff_year+1.. con cutoff_year <= last_real_year. Si el primer año pedido está más allá
                     # de last_real_year+1 las etiquetas no corresponderían a los años pedidos.
                     last_real_year = predictor._last_real_year(atypical_years=atypical_years)
@@ -2247,14 +2279,13 @@ class ForecastService:
 
                     # Hindcast/forecast honesto: predecir los años del
                     # usuario usando solo histórico con year <= start_year-1.
-                    # Si el CSV local no alcanza el cutoff, no hay forma
+                    # Si la historia no alcanza el cutoff, no hay forma
                     # de anclar el primer año pedido.
 
-                    # A diferencia de id=1/2/3, no se le pasan datos
-                    # históricos ni variables macro futuras: el modelo
-                    # climático genera internamente su propio clima/ONI
-                    # futuro a partir de su histórico real cargado en
-                    # __init__, recortado por cutoff_year.
+                    # A diferencia de id=1/2/3, no se le pasan variables
+                    # macro futuras: el modelo climático genera internamente
+                    # su propio clima/ONI futuro a partir de la historia
+                    # (`usar_historia`), recortada por cutoff_year.
                     annual_predictions, monthly_predictions = predictor.predict_future_climate(
                         forecast_years=num_years_to_predict,
                         atypical_years=atypical_years,
@@ -2329,8 +2360,7 @@ class ForecastService:
                     try:
                         prev_year = start_year - 1
                         if prev_year in years and prev_year not in years_to_predict:
-                            hist_c = load_clean_history_session(db, division).serie
-                            obs = hist_c[hist_c.index.year == prev_year]
+                            obs = hist_clima[hist_clima.index.year == prev_year]
                             if len(obs) == 0:
                                 prev_annual, _ = predictor.predict_future_climate(
                                     forecast_years=1,
