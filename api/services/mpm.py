@@ -21,9 +21,17 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 import io
+import logging
+from types import SimpleNamespace
 from typing import Optional
-from api.services.mpm_legacy import PredictMonthResult, predict_month
+from api.services.calendar_co import holidays_year
+from api.services.mpm_legacy import (
+    SCENARIO_NAMES, PredictMonthResult, climate_clean, predict_month, weather_norm,
+)
 from api.services.demand_config_service import DemandConfigService
+
+logger = logging.getLogger(__name__)
+
 
 class MPMService:
     def _parse_file_date(self, year: str, filename: str) -> tuple[str, datetime]:
@@ -449,239 +457,132 @@ class MPMService:
         return [demands_by_date[k] for k in sorted(demands_by_date.keys())]
 
 
-    def get_demand(self, year: int, month: int, previous_days: int, db: Session):   
+    def get_demand(self, year: int, month: int, previous_days: int, db: Session):
         """
         Obtiene datos de demanda desde la base de datos.
         previous_days: número entre 0 y 15 que indica cuántos días previos incluir
         """
         try:
-            daily_demands = []
-            dates = []
-
-            # Validar que previous_days esté en el rango correcto
-            if previous_days < 0 or previous_days > 60:
-                raise Exception("previous_days debe estar entre 0 y 60")
-
-            # Calcular fechas de inicio y fin del mes actual
-            current_month_start = datetime(year, month, 1)
-            current_month_end = datetime(year, month, calendar.monthrange(year, month)[1])
-            
-            # Si previous_days > 0, incluir los días previos especificados del mes anterior
-            if previous_days > 0:
-                if month == 1:
-                    previous_year = year - 1
-                    previous_month = 12
-                else:
-                    previous_year = year
-                    previous_month = month - 1
-                
-                # Obtener el último día del mes anterior
-                previous_month_last_day = calendar.monthrange(previous_year, previous_month)[1]
-                
-                # Calcular fecha de inicio basada en previous_days
-                if previous_month_last_day >= previous_days:
-                    start_day = previous_month_last_day - previous_days + 1
-                else:
-                    start_day = 1
-                
-                previous_start = datetime(previous_year, previous_month, start_day)
-                previous_end = datetime(previous_year, previous_month, previous_month_last_day)
-                
-                # Consultar demandas del mes anterior usando prioridad por dia (txf > txr > tx2)
-                previous_demands = self._get_preferred_demands_for_range(
-                    db, previous_start, previous_end
-                )
-                
-                # Filtrar solo los últimos previous_days días si hay más registros
-                if len(previous_demands) > previous_days:
-                    previous_demands = previous_demands[-previous_days:]
-                
-                for demand in previous_demands:
-                    daily_demands.append(round(demand.total, 2))
-                    dates.append(demand.fecha.strftime('%Y-%m-%d'))
-
-            # Consultar demandas del mes actual usando prioridad por dia (txf > txr > tx2)
-            current_demands = self._get_preferred_demands_for_range(
-                db, current_month_start, current_month_end
-            )
-            
-            for demand in current_demands:
-                daily_demands.append(round(demand.total, 2))
-                dates.append(demand.fecha.strftime('%Y-%m-%d'))
+            daily_demands, dates = self._get_demand_rows(year, month, previous_days, db)
 
             # Obtener tipos de día para todas las fechas
             day_types = self.get_type_day(dates, year)
-            
-            climate = ClimateService()
-            clima_ciudades = {}
-            
-            if dates:  # Solo si hay fechas
-                # Definir las 4 ciudades principales
-                ciudades_principales = ["Cesar", "CordobaSucre", "Bolivar"]
-                
-                # Crear search object para el clima
-                search_temp = SearchAllClimateTypeSchema(
-                    fecha_inicio=dates[0],
-                    fecha_fin=dates[-1],
-                    id=0  # id=0 para temperaturas
-                )
-                
-                # Obtener datos para cada ciudad
-                for ciudad in ciudades_principales:
-                    try:
-                        city_data = climate.get_climate_daily_all_types_per_city(db=db, search=search_temp, city=ciudad)
 
-                        # Encontrar el índice de inicio en los datos de la ciudad
-                        city_start_index = 0
-                        if dates and city_data["fechas"]:
-                            for i, city_date in enumerate(city_data["fechas"]):
-                                if city_date == dates[0]:
-                                    city_start_index = i
-                                    break
-                        
-                        # Extraer datos correspondientes a nuestras fechas
-                        data_count = len(dates)
-                        
-                        # Extraer temperaturas
-                        temp_max = city_data["temperaturas"]["maximas"][city_start_index:city_start_index + data_count]
-                        temp_min = city_data["temperaturas"]["minimas"][city_start_index:city_start_index + data_count]
-                        temp_avg = city_data["temperaturas"]["promedios"][city_start_index:city_start_index + data_count]
-                        
-                        # Extraer humedades
-                        hum_max = city_data["humedades"]["maximas"][city_start_index:city_start_index + data_count]
-                        hum_min = city_data["humedades"]["minimas"][city_start_index:city_start_index + data_count]
-                        hum_avg = city_data["humedades"]["promedios"][city_start_index:city_start_index + data_count]
-                        
-                        # Extraer velocidades
-                        vel_max = city_data["velocidades"]["maximas"][city_start_index:city_start_index + data_count]
-                        vel_min = city_data["velocidades"]["minimas"][city_start_index:city_start_index + data_count]
-                        vel_avg = city_data["velocidades"]["promedios"][city_start_index:city_start_index + data_count]
-                        
-                        # Estructura simple para el frontend
-                        clima_ciudades[ciudad.lower().replace("cordobasucre", "cordoba_sucre")] = {
-                            "temp_max": [float(x) if x is not None else None for x in temp_max],
-                            "temp_min": [float(x) if x is not None else None for x in temp_min],
-                            "temp_avg": [float(x) if x is not None else None for x in temp_avg],
-                            "hum_max": [float(x) if x is not None else None for x in hum_max],
-                            "hum_min": [float(x) if x is not None else None for x in hum_min],
-                            "hum_avg": [float(x) if x is not None else None for x in hum_avg],
-                            "vel_max": [float(x) if x is not None else None for x in vel_max],
-                            "vel_min": [float(x) if x is not None else None for x in vel_min],
-                            "vel_avg": [float(x) if x is not None else None for x in vel_avg]
-                        }
-                        
-                    except Exception as e:
-                        print(f"Error obteniendo datos de {ciudad}: {str(e)}")
-                        clima_ciudades[ciudad.lower().replace("cordobasucre", "cordoba_sucre")] = {
-                            "temp_max": [None] * len(dates),
-                            "temp_min": [None] * len(dates),
-                            "temp_avg": [None] * len(dates),
-                            "hum_max": [None] * len(dates),
-                            "hum_min": [None] * len(dates),
-                            "hum_avg": [None] * len(dates),
-                            "vel_max": [None] * len(dates),
-                            "vel_min": [None] * len(dates),
-                            "vel_avg": [None] * len(dates)
-                        }
-                
-                if "Bolivar" in clima_ciudades:
-                    temp_values = clima_ciudades["bolivar"]["temp_avg"]
-                    temp_max_values = clima_ciudades["bolivar"]["temp_max"]
-                    temp_min_values = clima_ciudades["bolivar"]["temp_min"]
-                else:
-                    temp_values = [None] * len(dates)
-                    temp_max_values = [None] * len(dates)
-                    temp_min_values = [None] * len(dates)
-            else:
-                # Si no hay fechas, devolver estructuras vacías
-                temp_values = []
-                temp_max_values = []
-                temp_min_values = []
-                clima_ciudades = {}
+            # Mismo orden de regiones de siempre: Sphere arma las columnas de su tabla con él.
+            clima = self._build_clima_dict(db, dates)
+            clima_ciudades = {key: clima[key] for key in ("cesar", "cordoba_sucre", "bolivar") if key in clima}
+            bolivar = clima_ciudades.get("bolivar", {})
 
             return {
                 "daily_demands": daily_demands,
                 "dates": dates,
                 "day_types": day_types,
-                "temp": [float(x) if x is not None else None for x in temp_values],
-                "max_temp": [float(x) if x is not None else None for x in temp_max_values],
-                "min_temp": [float(x) if x is not None else None for x in temp_min_values],
+                "temp": bolivar.get("temp_avg", []),
+                "max_temp": bolivar.get("temp_max", []),
+                "min_temp": bolivar.get("temp_min", []),
                 "clima": clima_ciudades
             }
         except Exception as e:
             raise Exception(f"Exception on get_demand: {str(e)}")
 
-    @staticmethod
-    def _normalize_climate_date(value) -> str:
-        if isinstance(value, datetime):
-            return value.date().isoformat()
-        if isinstance(value, date):
-            return value.isoformat()
-        return str(value)[:10]
+    def _get_demand_rows(self, year: int, month: int, previous_days: int, db: Session):
+        """``(demandas, fechas)`` del mes más ``previous_days`` del mes anterior."""
+        daily_demands = []
+        dates = []
 
-    def _build_clima_dict(self, db: Session, dates_str: list[str]) -> dict:
-        """Obtiene clima por ciudad y lo alinea por fecha al mes solicitado."""
-        if not dates_str:
-            return {}
+        # Validar que previous_days esté en el rango correcto
+        if previous_days < 0 or previous_days > 60:
+            raise Exception("previous_days debe estar entre 0 y 60")
 
-        climate = ClimateService()
-        search = SearchAllClimateTypeSchema(
-            fecha_inicio=dates_str[0],
-            fecha_fin=dates_str[-1],
-            id=0,
+        # Calcular fechas de inicio y fin del mes actual
+        current_month_start = datetime(year, month, 1)
+        current_month_end = datetime(year, month, calendar.monthrange(year, month)[1])
+        
+        # Si previous_days > 0, incluir los días previos especificados del mes anterior
+        if previous_days > 0:
+            if month == 1:
+                previous_year = year - 1
+                previous_month = 12
+            else:
+                previous_year = year
+                previous_month = month - 1
+            
+            # Obtener el último día del mes anterior
+            previous_month_last_day = calendar.monthrange(previous_year, previous_month)[1]
+            
+            # Calcular fecha de inicio basada en previous_days
+            if previous_month_last_day >= previous_days:
+                start_day = previous_month_last_day - previous_days + 1
+            else:
+                start_day = 1
+            
+            previous_start = datetime(previous_year, previous_month, start_day)
+            previous_end = datetime(previous_year, previous_month, previous_month_last_day)
+            
+            # Consultar demandas del mes anterior usando prioridad por dia (txf > txr > tx2)
+            previous_demands = self._get_preferred_demands_for_range(
+                db, previous_start, previous_end
+            )
+            
+            # Filtrar solo los últimos previous_days días si hay más registros
+            if len(previous_demands) > previous_days:
+                previous_demands = previous_demands[-previous_days:]
+            
+            for demand in previous_demands:
+                daily_demands.append(round(demand.total, 2))
+                dates.append(demand.fecha.strftime('%Y-%m-%d'))
+
+        # Consultar demandas del mes actual usando prioridad por dia (txf > txr > tx2)
+        current_demands = self._get_preferred_demands_for_range(
+            db, current_month_start, current_month_end
         )
-        date_indexes = {value: index for index, value in enumerate(dates_str)}
-        fields = {
-            "temp_max": ("temperaturas", "maximas"),
-            "temp_min": ("temperaturas", "minimas"),
-            "temp_avg": ("temperaturas", "promedios"),
-            "hum_max": ("humedades", "maximas"),
-            "hum_min": ("humedades", "minimas"),
-            "hum_avg": ("humedades", "promedios"),
-            "vel_max": ("velocidades", "maximas"),
-            "vel_min": ("velocidades", "minimas"),
-            "vel_avg": ("velocidades", "promedios"),
-        }
-        cities = {
-            "Bolivar": "bolivar",
-            "Cesar": "cesar",
-            "CordobaSucre": "cordoba_sucre",
-        }
-        clima = {}
+        
+        for demand in current_demands:
+            daily_demands.append(round(demand.total, 2))
+            dates.append(demand.fecha.strftime('%Y-%m-%d'))
 
-        for city, key in cities.items():
-            aligned = {field: [None] * len(dates_str) for field in fields}
+        return daily_demands, dates
+
+    def _fetch_city_climate(self, db: Session, start: str, end: str) -> dict:
+        """Clima diario depurado por ciudad: una sola consulta (y conexión) por ciudad."""
+        climate = ClimateService()
+        search = SimpleNamespace(fecha_inicio=start, fecha_fin=end)
+        result = {}
+        for key, city in climate_clean.CITY_UCP.items():
             try:
-                city_data = climate.get_climate_daily_all_types_per_city(
-                    db=db, search=search, city=city
-                )
-                city_dates = [
-                    self._normalize_climate_date(value)
-                    for value in city_data.get("fechas", [])
-                ]
-                for field, (category, aggregation) in fields.items():
-                    values = city_data.get(category, {}).get(aggregation, [])
-                    for climate_date, value in zip(city_dates, values):
-                        index = date_indexes.get(climate_date)
-                        if index is not None:
-                            aligned[field][index] = (
-                                float(value) if value is not None else None
-                            )
+                rows = climate.get_climate_per_city(db=db, search=search, city=city)
+                result[key] = climate_clean.daily_climate(rows)
             except Exception as exc:
                 print(f"Error obteniendo datos de {city} en predict: {str(exc)}")
-            clima[key] = aligned
+                result[key] = {}
+        return result
 
-        return clima
+    def _build_clima_dict(self, db: Session, dates_str: list[str]) -> dict:
+        """Obtiene clima por ciudad y lo alinea por fecha."""
+        if not dates_str:
+            return {}
+        daily = self._fetch_city_climate(db, min(dates_str), max(dates_str))
+        return {key: climate_clean.align(values, dates_str) for key, values in daily.items()}
 
     @staticmethod
-    def _holiday_dates(year: int) -> set[date]:
-        result = set()
-        for holiday in get_colombia_holidays_by_year(year):
-            value = holiday.date
-            if isinstance(value, datetime):
-                value = value.date()
-            result.add(value)
-        return result
+    def _climate_model(method_id: int):
+        """Modelo climático de los métodos 2 y 3; ``None`` si aplica el motor anterior.
+
+        ``MPM_CLIMATE_MODEL=legacy`` vuelve al motor anterior. Un artefacto ausente o inválido también.
+        """
+        if method_id not in weather_norm.METHOD_CITIES:
+            return None
+        if os.getenv("MPM_CLIMATE_MODEL", "").strip().lower() == "legacy":
+            return None
+        try:
+            return weather_norm.load_model()
+        except Exception:
+            logger.exception(
+                "Artefacto climático MPM ausente o inválido (%s): el método %s usa el motor anterior, "
+                "que casi no responde al escenario climático",
+                weather_norm.ARTIFACT_PATH, method_id,
+            )
+            return None
 
     def _predict_with_legacy_engine(
         self, search: MPMPredictSchema, db: Session
@@ -701,15 +602,15 @@ class MPMService:
         # clipping interno nunca excede ese mes), sin alterar lo que el
         # usuario ve/exporta como "previous_days" en el resto de la request.
         effective_previous_days = max(search.previous_days, 31)
-        demand_data = self.get_demand(year, month, effective_previous_days, db)
+        daily_demands, demand_dates = self._get_demand_rows(
+            year, month, effective_previous_days, db
+        )
         demand_by_date = {}
         previous_days_without_temp = []
         previous_month = month - 1 or 12
         previous_year = year if month > 1 else year - 1
 
-        for raw_date, raw_demand in zip(
-            demand_data["dates"], demand_data["daily_demands"]
-        ):
+        for raw_date, raw_demand in zip(demand_dates, daily_demands):
             demand_date = datetime.strptime(raw_date, "%Y-%m-%d").date()
             demand = float(raw_demand)
             if demand_date.year == year and demand_date.month == month:
@@ -728,57 +629,99 @@ class MPMService:
             raise Exception("No hay datos históricos para realizar la predicción")
 
         # Se consultan ambos años para cubrir correctamente diciembre -> enero.
-        holidays = self._holiday_dates(year) | self._holiday_dates(year - 1)
-        clima = self._build_clima_dict(db, dates_str)
+        holidays = holidays_year(year) | holidays_year(year - 1)
+        model = self._climate_model(search.id)
+
         previous_dates_str = [
             demand_date.isoformat()
             for demand_date, _ in previous_days_without_temp
         ]
-        previous_clima = self._build_clima_dict(db, previous_dates_str)
-        previous_baq_temps = previous_clima.get("bolivar", {}).get(
-            "temp_avg", []
-        )
-        previous_days_demand = [
-            (
-                demand_date,
-                demand,
-                (
-                    float(previous_baq_temps[index])
-                    if index < len(previous_baq_temps)
-                    and previous_baq_temps[index] is not None
-                    else float("nan")
-                ),
+        climate_start = min(previous_dates_str + dates_str)
+        history = {}
+        if model is not None:
+            # Días observados hasta el corte (puede cruzar varios meses); el
+            # margen cubre huecos y los dos rezagos de temperatura.
+            history_start = requested_date - timedelta(
+                days=model.design.history_days + 45
             )
-            for index, (demand_date, demand) in enumerate(
-                previous_days_without_temp
+            history = {
+                row.fecha.date() if isinstance(row.fecha, datetime) else row.fecha:
+                    round(float(row.total), 2)
+                for row in self._get_preferred_demands_for_range(
+                    db,
+                    datetime.combine(history_start, datetime.min.time()),
+                    datetime.combine(requested_date, datetime.min.time()),
+                )
+                if row.total is not None
+            }
+            history.update(demand_by_date)
+            climate_start = min(
+                climate_start, (history_start - timedelta(days=2)).isoformat()
             )
-        ]
-        temps = {
-            city: clima[city]["temp_avg"]
-            for city in ("bolivar", "cordoba_sucre", "cesar")
+
+        daily_climate = self._fetch_city_climate(db, climate_start, dates_str[-1])
+        clima = {
+            city: climate_clean.align(values, dates_str)
+            for city, values in daily_climate.items()
         }
 
-        result: PredictMonthResult = predict_month(
-            dates=dates,
-            demand_by_date=demand_by_date,
-            previous_days_demand=previous_days_demand,
-            holidays=holidays,
-            temps=temps,
-            scenario=search.type,
-            method_id=search.id,
-        )
+        if model is not None:
+            targets = [day for day in dates if day not in demand_by_date]
+            predictions = weather_norm.forecast(
+                model,
+                search.id,
+                targets=targets,
+                observed=history,
+                temperatures={
+                    city: climate_clean.model_temperatures(values)
+                    for city, values in daily_climate.items()
+                },
+                holidays=holidays | holidays_year(year + 1),
+                scenario=search.type,
+            )
+            historic = [demand_by_date[day] for day in dates if day in demand_by_date]
+            total = float(sum(historic) + sum(predictions))
+        else:
+            previous_baq_temps = climate_clean.align(
+                daily_climate["bolivar"], previous_dates_str
+            )["temp_avg"]
+            previous_days_demand = [
+                (
+                    demand_date,
+                    demand,
+                    float(temp) if temp is not None else float("nan"),
+                )
+                for (demand_date, demand), temp in zip(
+                    previous_days_without_temp, previous_baq_temps
+                )
+            ]
+            result: PredictMonthResult = predict_month(
+                dates=dates,
+                demand_by_date=demand_by_date,
+                previous_days_demand=previous_days_demand,
+                holidays=holidays,
+                temps={
+                    city: clima[city]["temp_avg"]
+                    for city in ("bolivar", "cordoba_sucre", "cesar")
+                },
+                scenario=search.type,
+                method_id=search.id,
+            )
+            historic = result.historic_demands
+            predictions = result.daily_predictions
+            total = float(result.total_gw * 1_000_000)
         bolivar = clima["bolivar"]
 
         return {
-            "historic_demands": [float(value) for value in result.historic_demands],
-            "prediction": [float(value) for value in result.daily_predictions],
-            "dates": result.all_dates,
-            "day_types": self.get_type_day(result.all_dates, year),
+            "historic_demands": [float(value) for value in historic],
+            "prediction": [float(value) for value in predictions],
+            "dates": dates_str,
+            "day_types": self.get_type_day(dates_str, year),
             "temp": bolivar["temp_avg"],
             "max_temp": bolivar["temp_max"],
             "min_temp": bolivar["temp_min"],
             # El frontend divide entre 1e6; se conserva ese contrato para mostrar GW.
-            "total_predictions": float(result.total_gw * 1_000_000),
+            "total_predictions": total,
             "clima": clima,
         }
 
@@ -849,7 +792,7 @@ class MPMService:
             search.type, "templado"
         )
         climate_dates = [
-            self._normalize_climate_date(value)
+            climate_clean.date_key(value)
             for value in temp_data.get("lista_fechas", [])
         ]
         avg_by_date = dict(zip(climate_dates, temp_data.get("lista_avg", [])))
@@ -1269,6 +1212,9 @@ class MPMExcelGenerator:
                 3: "Ajuste clima 3C (calibrado/surrogate)",
                 4: "Promedios por tipo de día"
             }
+            if mpm_service._climate_model(2) is not None:
+                method_names[2] = "Días similares con clima Bolívar"
+                method_names[3] = "Días similares con clima Bolívar y Córdoba-Sucre"
             
             # División de mercado: histórico real se ajusta por fecha exacta; predicciones y total
             # se ajustan parejo porque el modelo no conoce la fecha límite. Se extraen valores
@@ -1315,13 +1261,19 @@ class MPMExcelGenerator:
                     result["total_predictions"] = result["total_predictions"] * demand_config_factor
                 return result
 
+            # Solo los métodos 2 y 3 ofrecen escenario: con otro modelo seleccionado Sphere manda type=0
+            # sin que el usuario haya elegido "caluroso", así que 2 y 3 van en "soleado".
+            chose_scenario = search_base.id in (2, 3)
+            climate_scenario = search_base.type if chose_scenario else 1
+
             # Para cada método, obtener las predicciones
             for method_id in [1, 2, 3, 4]:
                 search = MPMPredictSchema(
                     last_date=search_base.last_date,
                     previous_days=search_base.previous_days,
                     id=method_id,
-                    type=search_base.type if method_id in [2, 3] else 0  # Usar 0 como valor por defecto
+                    # 1 y 4 usan el type=0 con el que Sphere los muestra en pantalla.
+                    type=climate_scenario if method_id in [2, 3] else 0
                 )
                 
                 try:
@@ -1389,6 +1341,9 @@ class MPMExcelGenerator:
             ws['A3'] = f"Mes: {mes_español} {ano}"
             ws['A4'] = f"Última fecha con datos: {search_base.last_date}"
             ws['A5'] = f"Días previos considerados: {search_base.previous_days}"
+            scenario_name = SCENARIO_NAMES.get(climate_scenario, "no reconocido").capitalize()
+            default_note = "" if chose_scenario else " (por defecto)"
+            ws['A6'] = f"Escenario climático de los métodos 2 y 3: {scenario_name}{default_note}"
             
             # Headers de la tabla principal en español
             row_start = 7
@@ -1542,8 +1497,8 @@ class MPMExcelGenerator:
             ws.cell(row=note_row, column=1).font = Font(bold=True)
             
             ws.cell(row=note_row + 1, column=1, value="• Método 1: Días similares (f3)")
-            ws.cell(row=note_row + 2, column=1, value="• Método 2: Ajuste clima BAQ (calibrado/surrogate)")
-            ws.cell(row=note_row + 3, column=1, value="• Método 3: Ajuste clima 3C (calibrado/surrogate)")
+            ws.cell(row=note_row + 2, column=1, value=f"• Método 2: {method_names[2]}")
+            ws.cell(row=note_row + 3, column=1, value=f"• Método 3: {method_names[3]}")
             ws.cell(row=note_row + 4, column=1, value="• Método 4: Promedios por tipo de día")
             ws.cell(row=note_row + 5, column=1, value="• Los valores están expresados en Megavatios (MW)")
             

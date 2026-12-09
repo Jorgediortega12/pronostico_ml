@@ -1,0 +1,234 @@
+{
+  "version": "mpm_clima_v1",
+  "generated_at": "2026-12-08",
+  "fit_window": [
+    "2021-01-01",
+    "2026-05-03"
+  ],
+  "climatology_years": 8,
+  "offset_years": 15,
+  "unit": "beta en ln(demanda) por grado C, rezagos [t, t-1, t-2]",
+  "design": {
+    "window_days": 42,
+    "half_life_days": 5.0,
+    "grouping": "mixto",
+    "estimator": "media_robusta",
+    "calendar": true,
+    "offset_window_days": 91,
+    "anomaly_days": 30,
+    "anomaly_decay_days": 30.0
+  },
+  "methods": {
+    "2": {
+      "beta": {
+        "bolivar": [
+          0.045129,
+          0.00869,
+          0.007002
+        ]
+      },
+      "calendar": {
+        "pre_holiday": -0.006084,
+        "year_end": 0.008038,
+        "weekday_holiday": 0.00566
+      },
+      "n_days": 1917,
+      "residual_std_log": 0.0194
+    },
+    "3": {
+      "beta": {
+        "bolivar": [
+          0.030629,
+          0.00678,
+          0.004121
+        ],
+        "cordoba_sucre": [
+          0.015093,
+          0.003984,
+          0.001582
+        ]
+      },
+      "calendar": {
+        "pre_holiday": -0.006666,
+        "year_end": 0.011114,
+        "weekday_holiday": 0.004944
+      },
+      "n_days": 1917,
+      "residual_std_log": 0.01818
+    }
+  },
+  "climatology": {
+    "bolivar": {
+      "1": {
+        "p50": 27.875,
+        "offset_caluroso": 0.41,
+        "offset_fresco": -0.24,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "2": {
+        "p50": 28.235,
+        "offset_caluroso": 0.41,
+        "offset_fresco": -0.211,
+        "n_dias": 226,
+        "n_meses": 45
+      },
+      "3": {
+        "p50": 28.39,
+        "offset_caluroso": 0.47,
+        "offset_fresco": -0.232,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "4": {
+        "p50": 28.575,
+        "offset_caluroso": 0.516,
+        "offset_fresco": -0.148,
+        "n_dias": 238,
+        "n_meses": 45
+      },
+      "5": {
+        "p50": 28.52,
+        "offset_caluroso": 0.474,
+        "offset_fresco": -0.363,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "6": {
+        "p50": 28.335,
+        "offset_caluroso": 0.479,
+        "offset_fresco": -0.341,
+        "n_dias": 240,
+        "n_meses": 45
+      },
+      "7": {
+        "p50": 28.52,
+        "offset_caluroso": 0.454,
+        "offset_fresco": -0.363,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "8": {
+        "p50": 28.445,
+        "offset_caluroso": 0.454,
+        "offset_fresco": -0.345,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "9": {
+        "p50": 28.2,
+        "offset_caluroso": 0.406,
+        "offset_fresco": -0.278,
+        "n_dias": 240,
+        "n_meses": 45
+      },
+      "10": {
+        "p50": 27.76,
+        "offset_caluroso": 0.322,
+        "offset_fresco": -0.294,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "11": {
+        "p50": 27.765,
+        "offset_caluroso": 0.318,
+        "offset_fresco": -0.29,
+        "n_dias": 240,
+        "n_meses": 45
+      },
+      "12": {
+        "p50": 27.98,
+        "offset_caluroso": 0.254,
+        "offset_fresco": -0.299,
+        "n_dias": 248,
+        "n_meses": 45
+      }
+    },
+    "cordoba_sucre": {
+      "1": {
+        "p50": 28.315,
+        "offset_caluroso": 0.484,
+        "offset_fresco": -0.365,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "2": {
+        "p50": 28.84,
+        "offset_caluroso": 0.609,
+        "offset_fresco": -0.328,
+        "n_dias": 226,
+        "n_meses": 45
+      },
+      "3": {
+        "p50": 28.985,
+        "offset_caluroso": 0.57,
+        "offset_fresco": -0.482,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "4": {
+        "p50": 28.705,
+        "offset_caluroso": 0.652,
+        "offset_fresco": -0.482,
+        "n_dias": 238,
+        "n_meses": 45
+      },
+      "5": {
+        "p50": 28.245,
+        "offset_caluroso": 0.498,
+        "offset_fresco": -0.482,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "6": {
+        "p50": 27.89,
+        "offset_caluroso": 0.487,
+        "offset_fresco": -0.278,
+        "n_dias": 240,
+        "n_meses": 45
+      },
+      "7": {
+        "p50": 28.14,
+        "offset_caluroso": 0.478,
+        "offset_fresco": -0.286,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "8": {
+        "p50": 27.97,
+        "offset_caluroso": 0.411,
+        "offset_fresco": -0.255,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "9": {
+        "p50": 27.71,
+        "offset_caluroso": 0.351,
+        "offset_fresco": -0.227,
+        "n_dias": 240,
+        "n_meses": 45
+      },
+      "10": {
+        "p50": 27.47,
+        "offset_caluroso": 0.248,
+        "offset_fresco": -0.235,
+        "n_dias": 248,
+        "n_meses": 45
+      },
+      "11": {
+        "p50": 27.485,
+        "offset_caluroso": 0.271,
+        "offset_fresco": -0.337,
+        "n_dias": 240,
+        "n_meses": 45
+      },
+      "12": {
+        "p50": 27.93,
+        "offset_caluroso": 0.424,
+        "offset_fresco": -0.349,
+        "n_dias": 248,
+        "n_meses": 45
+      }
+    }
+  }
+}

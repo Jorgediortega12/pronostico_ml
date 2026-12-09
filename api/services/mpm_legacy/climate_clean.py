@@ -1,0 +1,124 @@
+"""Limpieza pura del clima horario para la ruta MPM (sin BD ni FastAPI).
+
+Entrada: el formato de ``ClimateService.get_climate_per_city`` (``lista_fechas`` y, por fecha, 24 valores de
+temperaturas, humedades y velocidades; los faltantes llegan como 0.0).
+
+Reglas:
+
+* se descartan ceros, ``None`` y NaN;
+* si en un día la humedad es igual a la temperatura en 8 o más horas (fallo del proveedor desde 2026-04), solo
+  son reales las horas p3, p6, ..., p24 y las demás se descartan en las tres variables;
+* una sola fila por fecha (la que tenga más datos válidos);
+* ``repeated`` marca los días cuyo perfil de 24 temperaturas es idéntico al de un día contiguo (relleno
+  copiado, no medición). Se publica igual; el modelo climático no lo usa.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from math import isfinite
+from typing import Mapping, Sequence
+
+#: clave del contrato -> ``ucp`` en ``datos_clima``.
+CITY_UCP = {"bolivar": "Bolivar", "cesar": "Cesar", "cordoba_sucre": "CordobaSucre"}
+
+HOURS = 24
+SAMPLED_HOURS = tuple(range(2, HOURS, 3))  # índices de p3, p6, ..., p24
+JUNK_MIN_HOURS = 8
+
+VARIABLES = (("temp", "temperaturas"), ("hum", "humedades"), ("vel", "velocidades"))
+FIELDS = tuple(f"{prefix}_{stat}" for prefix, _ in VARIABLES for stat in ("max", "min", "avg"))
+
+
+def _valid(value) -> float | None:
+    if value is None:
+        return None
+    number = float(value)
+    if not isfinite(number) or number == 0.0:
+        return None
+    return number
+
+
+def _hours(values: Sequence | None) -> list[float | None]:
+    cleaned = [_valid(value) for value in list(values or ())[:HOURS]]
+    return cleaned + [None] * (HOURS - len(cleaned))
+
+
+def is_junk_day(temps: Sequence, hums: Sequence) -> bool:
+    """True si humedad == temperatura en ``JUNK_MIN_HOURS`` o más horas."""
+
+    equal = sum(
+        1
+        for t, h in zip(_hours(temps), _hours(hums))
+        if t is not None and h is not None and abs(t - h) < 1e-6
+    )
+    return equal >= JUNK_MIN_HOURS
+
+
+def clean_day(temps: Sequence, hums: Sequence, vels: Sequence) -> dict[str, float | None]:
+    """Agregados diarios (máximo, mínimo y promedio) de un día ya depurado."""
+
+    hours = SAMPLED_HOURS if is_junk_day(temps, hums) else range(HOURS)
+    result: dict[str, float | None] = {}
+    for (prefix, _), raw in zip(VARIABLES, (temps, hums, vels)):
+        series = _hours(raw)
+        valid = [series[i] for i in hours if series[i] is not None]
+        result[f"{prefix}_max"] = round(max(valid), 2) if valid else None
+        result[f"{prefix}_min"] = round(min(valid), 2) if valid else None
+        result[f"{prefix}_avg"] = round(sum(valid) / len(valid), 2) if valid else None
+    return result
+
+
+def date_key(value) -> str:
+    """Fecha (``date``, ``datetime`` o texto) como ``AAAA-MM-DD``."""
+
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)[:10]
+
+
+def daily_climate(raw: Mapping | None) -> dict[str, dict]:
+    """``{fecha ISO: {temp_max, ..., vel_avg, repeated}}`` a partir de las filas horarias de una ciudad."""
+
+    if not raw:
+        return {}
+    best: dict[str, tuple[int, tuple]] = {}
+    for key, temps, hums, vels in zip(
+        raw.get("lista_fechas", []),
+        raw.get("temperaturas", []),
+        raw.get("humedades", []),
+        raw.get("velocidades", []),
+    ):
+        day = date_key(key)
+        score = sum(v is not None for series in (temps, hums, vels) for v in _hours(series))
+        if day not in best or score > best[day][0]:
+            best[day] = (score, (temps, hums, vels))
+
+    result = {day: {**clean_day(*rows), "repeated": False} for day, (_, rows) in best.items()}
+    for day, (_, rows) in best.items():
+        following = date_key(date.fromisoformat(day) + timedelta(days=1))
+        if following not in best:
+            continue
+        profile = _hours(rows[0])
+        if any(v is not None for v in profile) and profile == _hours(best[following][1][0]):
+            result[day]["repeated"] = True
+            result[following]["repeated"] = True
+    return result
+
+
+def align(daily: Mapping[str, Mapping], dates: Sequence[str]) -> dict[str, list[float | None]]:
+    """Series del contrato (``temp_max`` ... ``vel_avg``) alineadas por fecha."""
+
+    return {field: [daily.get(day, {}).get(field) for day in dates] for field in FIELDS}
+
+
+def model_temperatures(daily: Mapping[str, Mapping]) -> dict[date, float]:
+    """Temperatura media utilizable por el modelo climático (sin días copiados)."""
+
+    return {
+        date.fromisoformat(day): float(values["temp_avg"])
+        for day, values in daily.items()
+        if values.get("temp_avg") is not None and not values.get("repeated")
+    }

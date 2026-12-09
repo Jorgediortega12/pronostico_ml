@@ -57,6 +57,7 @@ Variables opcionales (recomendadas en producción):
 |---|---|
 | `ML_REQUIRE_DATABASE_URL=1` | Rechaza (400) las peticiones sin `database_url`, en vez de caer en la base del `.env`. |
 | `ML_ALLOWED_DB_HOSTS=host:puerto,host:puerto` | Solo acepta bases en esos servidores (por ejemplo `gacademic.jmdatalabs.co:5432,localhost:5432`). |
+| `MPM_CLIMATE_MODEL=legacy` | Los métodos 2 y 3 de MPM vuelven al motor anterior. No revierte la limpieza de clima (aplica a los cuatro métodos). |
 
 Los errores de `database_url` no incluyen la URL (trae usuario y contraseña).
 
@@ -80,7 +81,9 @@ Los modelos y el motor de predicción se sincronizaron con `GMR_BackEnd` (rama `
 - **Modelo climático + ONI (id=4)**: `api/models/climate_model/` y el soporte en `training/forecast_climate/`
   (`features.py`, `postprocess_calibration.py` y los datasets históricos de `artifacts/`).
 - **MPM**: el motor de paridad con el sistema anterior (`api/services/mpm_legacy/`) reemplaza al XGBoost
-  en `mpm.py`.
+  en `mpm.py`. Los métodos 2 y 3 usan además un modelo sensible al escenario climático
+  (`mpm_legacy/weather_norm.py`, calibrado con `training/mpm_climate/`); `MPM_CLIMATE_MODEL=legacy`
+  vuelve al motor anterior en esos dos métodos (la limpieza de clima se mantiene).
 - **Forecast**: sensibilidad a IPC por año (`ipc_growth_by_year`) y escenario ENSO mes a mes
   (`enso_phase_by_month`), correcciones del modelo climático y del modelo anual.
 

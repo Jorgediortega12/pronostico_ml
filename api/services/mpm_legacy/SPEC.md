@@ -4,6 +4,16 @@
 Reimplementar en Python el núcleo del fragmento MATLAB en
 `references/npm_legacy.md` como motor puro (sin FastAPI/BD).
 
+## Qué motor atiende cada método (API)
+| id | Motor en `/v1/mpm/predict` |
+|----|----------------------------|
+| 1, 4 | motor legacy (esta especificación) |
+| 2, 3 | modelo climático `weather_norm.py` (ver abajo) |
+
+Con `MPM_CLIMATE_MODEL=legacy`, o si `artifacts/mpm_clima_v1.json` falta o es inválido, los métodos 2 y 3
+vuelven al motor legacy. `predict_month` no cambió: lo que sigue describe f5/f6 tal como quedan en ese
+modo.
+
 ## Paridad
 Estado: **calibrated-surrogate** (no `matlab-rn`).
 
@@ -83,6 +93,34 @@ fila candidata (`f = f(end)`).
 | Car    | bolivar (misma)  |
 | Mon    | cordoba_sucre    |
 | SM     | cesar            |
+
+## Modelo climático de los métodos 2 y 3 (`weather_norm.py`)
+No es paridad MATLAB: reemplaza a f5/f6 en la API porque el escenario casi no movía el pronóstico.
+
+- `Teff_d = Σ_ciudad Σ_L=0..2 beta[ciudad][L]·T(d-L)`, con beta en ln(demanda)/°C y >= 0. Método 2:
+  `bolivar`; método 3: `bolivar` y `cordoba_sucre`.
+- Cada día observado hasta `last_date` (puede ser de meses anteriores) se lleva a temperatura neutra:
+  `z_r = ln(P_r) − Teff_r − cal_r`.
+- Diferencias de sábado y domingo-festivo: frente a los hábiles de su misma semana, con los últimos 91 días.
+- Nivel común: media robusta de los últimos 42 días (ya descontada esa diferencia), ponderada por recencia
+  con vida media de 5 días.
+- Pronóstico: `P_d = exp(nivel + diferencia_tipo + Teff_d + cal_d)`; `cal` = efectos de calendario (víspera
+  de festivo, fin de año y festivo entre semana).
+- Temperatura: la de la base; si falta (o es un perfil copiado de un día contiguo), la mediana del mes y, en
+  días posteriores al último con demanda observada, además la anomalía media de los últimos 30 días, que
+  decae `exp(-h/30)`.
+- Escenario: solo en los días posteriores al último con demanda observada se suma un offset por mes y
+  ciudad: caluroso (type=0) = P80 y fresco (type=2) = P20 de las anomalías de la temperatura **media
+  mensual** (media del mes menos la mediana de ese mes calendario), agrupando el mes y sus dos vecinos, con
+  los últimos 15 años y meses de 20 o más días válidos (mínimo ±0,1 °C). Soleado (type=1) = 0.
+- Excel de comparación: los métodos 2 y 3 usan `type` solo si el modelo seleccionado es 2 o 3; si no,
+  soleado. El escenario usado se rotula en la celda A6.
+- Parámetros y climatología: `artifacts/mpm_clima_v1.json`, generado con
+  `python -m training.mpm_climate.calibrate`; validación con `python -m training.mpm_climate.backtest`.
+
+## Limpieza de clima (`climate_clean.py`)
+Aplica a toda la ruta MPM (los cuatro métodos): descarta ceros y NaN; si en un día humedad == temperatura
+en 8 o más horas, usa solo p3, p6, ..., p24; una fila por fecha. `ClimateService` no cambia.
 
 ## method_id → legacy
 | id | Fuente                         |
