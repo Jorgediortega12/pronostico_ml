@@ -71,8 +71,8 @@ def _series_for_method(
             else float(demand_by_date[day])
             for day in dates
         ]
-        # Para id=4 el total es Prom_Dia·conteos; la serie diaria usa mediana
-        # del tipo en faltantes y real en observados.
+        # La serie diaria de id=4 usa la mediana del tipo en faltantes y la
+        # demanda real en observados; su total es la suma de esa serie.
         for idx, day in enumerate(dates):
             if day not in demand_by_date:
                 tipo = day_type(day, holidays)
@@ -162,6 +162,7 @@ def predict_month(
         observed_count=observed_count,
         prom_dia=prom,
         adjuster=adjuster,
+        observed=demand_by_date,
     )
 
     prom_by_tipo = {

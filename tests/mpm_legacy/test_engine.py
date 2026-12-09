@@ -222,11 +222,14 @@ def test_golden_pronostico_total_f3():
 
 def test_golden_pronostico_total_prom_dia():
     # medianas: ordinario 32 M, sábado 24 M, domingo 20 M
-    # conteos: 6 ordinarios, 1 sábado, 1 domingo
-    # (32*6 + 24 + 20) M / 1e6 = 236.0 GW
+    # observados Jun 01-05: 30+31+32+33+40 = 166 M; faltan 1 sábado, 1 domingo
+    # y 1 ordinario: 166 + 24 + 20 + 32 = 242.0 GW
     result = _run_golden(4)
-    assert result.assembled_totals_gw[3] == pytest.approx(236.0)
-    assert result.total_gw == pytest.approx(236.0)
+    assert result.assembled_totals_gw[3] == pytest.approx(242.0)
+    assert result.total_gw == pytest.approx(242.0)
+    assert result.total_gw == pytest.approx(
+        (sum(result.historic_demands) + sum(result.daily_predictions)) / 1e6
+    )
 
 
 def test_golden_pronostico_total_climate_adjusted():

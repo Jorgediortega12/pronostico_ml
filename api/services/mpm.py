@@ -3,7 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import os
 from ..other_models.demand import LastDemandDocument, Demand
 from ..other_models.climate import Climate
-from sqlalchemy import func, case
+from sqlalchemy import func, case, text
 from datetime import date, datetime, timedelta
 from .functions.xgb_only import DemandOnlyPredictor
 from .functions.xgb_temp import DemandPredictor
@@ -26,9 +26,10 @@ from types import SimpleNamespace
 from typing import Optional
 from api.services.calendar_co import holidays_year
 from api.services.mpm_legacy import (
-    SCENARIO_NAMES, PredictMonthResult, climate_clean, predict_month, weather_norm,
+    SCENARIO_NAMES, PredictMonthResult, climate_clean, operational, predict_month, weather_norm,
 )
 from api.services.demand_config_service import DemandConfigService
+from training.common import data as demand_data
 
 logger = logging.getLogger(__name__)
 
@@ -436,25 +437,63 @@ class MPMService:
     def _get_preferred_demands_for_range(self, db: Session, start_date: datetime, end_date: datetime):
         """
         Devuelve demandas por fecha usando prioridad por dia (txf > txr > tx2).
+
+        Con varias filas del mismo tipo en una fecha (2020-Q4 tiene dos txf, una ~10 veces menor) se elige la
+        misma que la calibración: ``training.common.data.deduplicate_daily`` (escala de los días vecinos).
         """
         priority_case = case(
-            (Demand.file_type == "txf", 0),
-            (Demand.file_type == "txr", 1),
-            (Demand.file_type == "tx2", 2),
-            else_=3,
+            *((Demand.file_type == name, rank) for name, rank in self._FILE_TYPE_RANK.items()),
+            else_=len(self._FILE_TYPE_RANK),
         )
         rows = (
             db.query(Demand)
             .filter(Demand.fecha >= start_date, Demand.fecha <= end_date)
-            .order_by(Demand.fecha.asc(), priority_case.asc())
+            .order_by(Demand.fecha.asc(), priority_case.asc(), Demand.id.asc())
             .all()
         )
-        demands_by_date = {}
+        candidates = {}
         for row in rows:
-            date_key = row.fecha.strftime("%Y-%m-%d")
-            if date_key not in demands_by_date:
-                demands_by_date[date_key] = row
-        return [demands_by_date[k] for k in sorted(demands_by_date.keys())]
+            same_date = candidates.setdefault(row.fecha.strftime("%Y-%m-%d"), [])
+            if not same_date or self._rank(row.file_type) == self._rank(same_date[0].file_type):
+                same_date.append(row)
+
+        chosen_ids = None
+        result = []
+        for key in sorted(candidates):
+            same_date = [row for row in candidates[key] if row.total is not None] or candidates[key]
+            if len(same_date) > 1:
+                if chosen_ids is None:
+                    tie_days = [datetime.strptime(k, "%Y-%m-%d") for k in candidates if len(candidates[k]) > 1]
+                    chosen_ids = self._deduplicated_demand_ids(db, min(tie_days), max(tie_days))
+                same_date = [row for row in same_date if row.id in chosen_ids] or same_date
+            result.append(same_date[0])
+        return result
+
+    _FILE_TYPE_RANK = {"txf": 0, "txr": 1, "tx2": 2}
+
+    @classmethod
+    def _rank(cls, file_type) -> int:
+        return cls._FILE_TYPE_RANK.get(file_type, len(cls._FILE_TYPE_RANK))
+
+    def _deduplicated_demand_ids(self, db: Session, first: datetime, last: datetime) -> set:
+        """Fila elegida en cada fecha repetida de ``first``..``last``; solo se consulta cuando hay un empate.
+
+        Se leen las mismas columnas que ``read_raw_daily`` pero solo el rango de los empates más 4 ventanas de
+        vecinos (``DEDUP_WINDOW_DAYS``), no toda la tabla.
+        """
+        margin = timedelta(days=4 * demand_data.config.DEDUP_WINDOW_DAYS)
+        raw = pd.DataFrame(
+            db.query(Demand.id, Demand.fecha, Demand.total, Demand.file_type)
+            .filter(Demand.total.isnot(None), Demand.fecha >= first - margin, Demand.fecha <= last + margin)
+            .order_by(Demand.fecha, Demand.id)
+            .all(),
+            columns=["id", "fecha", "total", "file_type"],
+        )
+        raw["fecha"] = pd.to_datetime(raw["fecha"]).dt.normalize()
+        rank = raw["file_type"].map(self._rank)
+        raw = raw[rank == rank.groupby(raw["fecha"]).transform("min")]
+        _, log = demand_data.deduplicate_daily(raw)
+        return set(log["id_elegido"])
 
 
     def get_demand(self, year: int, month: int, previous_days: int, db: Session):
@@ -584,6 +623,37 @@ class MPMService:
             )
             return None
 
+    def _operational_nowcast(
+        self, db: Session, requested_date: date, commercial: dict, targets: list, holidays=frozenset()
+    ) -> dict:
+        """Demanda estimada de los ``targets`` con la demanda operativa (``actualizaciondatos``).
+
+        Devuelve ``{}`` (comportamiento sin estimación) si ``MPM_OPERATIONAL_NOWCAST=off``, si hay demanda
+        comercial posterior a ``requested_date`` (sería mirar el futuro de la fecha pedida), si la tabla no
+        existe o falla, o si alguna guarda de ``operational.estimate`` no se cumple. Nunca lanza.
+        """
+        if not targets or not commercial or not operational.enabled():
+            return {}
+        try:
+            with db.begin_nested():  # un fallo de la tabla no deja abortada la transacción de la petición
+                last_commercial = db.query(func.max(Demand.fecha)).scalar()
+                if last_commercial is None or last_commercial.date() > requested_date:
+                    return {}
+                hours = ", ".join(f"p{h}" for h in range(1, operational.HOURS + 1))
+                config = operational.DEFAULT
+                start = max(commercial) - timedelta(
+                    days=max(config.window_days, config.group_window_days) + config.max_lead_days + 7
+                )
+                rows = db.execute(
+                    text(f"SELECT ucp, fecha, {hours} FROM actualizaciondatos WHERE fecha >= :start ORDER BY fecha, ucp"),
+                    {"start": start},
+                ).fetchall()
+            days = operational.complete_days((r[0], r[1], list(r[2:])) for r in rows)
+            return operational.estimate(commercial, days, targets, holidays=holidays)
+        except Exception as exc:
+            logger.info("Demanda operativa no disponible, se pronostica sin ella: %s", exc)
+            return {}
+
     def _predict_with_legacy_engine(
         self, search: MPMPredictSchema, db: Session
     ) -> dict:
@@ -667,18 +737,26 @@ class MPMService:
 
         if model is not None:
             targets = [day for day in dates if day not in demand_by_date]
+            temperatures = {
+                city: climate_clean.model_temperatures(values)
+                for city, values in daily_climate.items()
+            }
+            # Días adelantados: sin demanda comercial todavía, pero con dato operativo completo.
+            # Solo reemplazan la predicción de esos días: alimentar con ellos el nivel de los días siguientes
+            # empeoró el backtest de 2022-2025 (ver SPEC).
+            nowcast = self._operational_nowcast(
+                db, requested_date, history, targets, holidays | holidays_year(year + 1)
+            )
             predictions = weather_norm.forecast(
                 model,
                 search.id,
                 targets=targets,
                 observed=history,
-                temperatures={
-                    city: climate_clean.model_temperatures(values)
-                    for city, values in daily_climate.items()
-                },
+                temperatures=temperatures,
                 holidays=holidays | holidays_year(year + 1),
                 scenario=search.type,
             )
+            predictions = [nowcast.get(day, value) for day, value in zip(targets, predictions)]
             historic = [demand_by_date[day] for day in dates if day in demand_by_date]
             total = float(sum(historic) + sum(predictions))
         else:
@@ -1216,8 +1294,9 @@ class MPMExcelGenerator:
                 method_names[2] = "Días similares con clima Bolívar"
                 method_names[3] = "Días similares con clima Bolívar y Córdoba-Sucre"
             
-            # División de mercado: histórico real se ajusta por fecha exacta; predicciones y total
-            # se ajustan parejo porque el modelo no conoce la fecha límite. Se extraen valores
+            # División de mercado: histórico real se ajusta por fecha exacta y las predicciones
+            # parejo, porque el modelo no conoce la fecha límite; el total (observado + pronóstico
+            # en los cuatro métodos) se rearma con esas series. Se extraen valores
             # planos (no el objeto) porque el bucle de abajo llama a mpm_service.predict() para 4
             # métodos sobre la misma sesión.
             _demand_config_row = DemandConfigService().get_config(db)
@@ -1258,7 +1337,12 @@ class MPMExcelGenerator:
                         (v * demand_config_factor) if v is not None else v for v in result["prediction"]
                     ]
                 if result.get("total_predictions") is not None:
-                    result["total_predictions"] = result["total_predictions"] * demand_config_factor
+                    result["total_predictions"] = sum(
+                        v
+                        for series in (result.get("historic_demands"), result.get("prediction"))
+                        for v in series or []
+                        if v is not None and np.isfinite(v)
+                    )
                 return result
 
             # Solo los métodos 2 y 3 ofrecen escenario: con otro modelo seleccionado Sphere manda type=0

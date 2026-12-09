@@ -58,6 +58,7 @@ Variables opcionales (recomendadas en producción):
 | `ML_REQUIRE_DATABASE_URL=1` | Rechaza (400) las peticiones sin `database_url`, en vez de caer en la base del `.env`. |
 | `ML_ALLOWED_DB_HOSTS=host:puerto,host:puerto` | Solo acepta bases en esos servidores (por ejemplo `gacademic.jmdatalabs.co:5432,localhost:5432`). |
 | `MPM_CLIMATE_MODEL=legacy` | Los métodos 2 y 3 de MPM vuelven al motor anterior. No revierte la limpieza de clima (aplica a los cuatro métodos). |
+| `MPM_OPERATIONAL_NOWCAST=off` (también `0`, `false`, `no`, `apagado`) | Apaga la demanda operativa adelantada de los métodos 2 y 3 (`actualizaciondatos` de la base de la petición). Por defecto activa; si la tabla no existe o falla, se ignora sin error. |
 
 Los errores de `database_url` no incluyen la URL (trae usuario y contraseña).
 
@@ -83,7 +84,10 @@ Los modelos y el motor de predicción se sincronizaron con `GMR_BackEnd` (rama `
 - **MPM**: el motor de paridad con el sistema anterior (`api/services/mpm_legacy/`) reemplaza al XGBoost
   en `mpm.py`. Los métodos 2 y 3 usan además un modelo sensible al escenario climático
   (`mpm_legacy/weather_norm.py`, calibrado con `training/mpm_climate/`); `MPM_CLIMATE_MODEL=legacy`
-  vuelve al motor anterior en esos dos métodos (la limpieza de clima se mantiene).
+  vuelve al motor anterior en esos dos métodos (la limpieza de clima se mantiene). Esos métodos usan además la
+  demanda operativa adelantada (`actualizaciondatos`, `mpm_legacy/operational.py`) en los días sin demanda
+  comercial; `MPM_OPERATIONAL_NOWCAST=off` la apaga. El total de los cuatro métodos es demanda observada del mes
+  más pronóstico de los días restantes.
 - **Forecast**: sensibilidad a IPC por año (`ipc_growth_by_year`) y escenario ENSO mes a mes
   (`enso_phase_by_month`), correcciones del modelo climático y del modelo anual.
 

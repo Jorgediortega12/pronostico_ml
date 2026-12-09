@@ -193,9 +193,10 @@ def _sweep_saturday(
     # MATLAB: si no hay sábados del mes actual, DemandaActual = Demanda.
     actual = [item for item in pool if item.day in period] or list(pool)
 
-    # El anclaje del case 2 no exige TipoDia: si el primer sábado del mes es
-    # festivo, PairDays lleva tipo -1 y no habrá match en RefDays.
-    anchor = _anchor_index(weekdays, tipos, SATURDAY_WEEKDAY, None)
+    # El anclaje es el primer sábado NO festivo, como en el case 1. El fragmento
+    # no exigía TipoDia: con el primer sábado festivo (p. ej. 1 de enero o de
+    # mayo) anclaba en tipo -1 y los demás sábados del mes quedaban en 0.
+    anchor = _anchor_index(weekdays, tipos, SATURDAY_WEEKDAY, TipoDia.SABADO)
     if anchor is None:
         return
     tipo = tipos[anchor]

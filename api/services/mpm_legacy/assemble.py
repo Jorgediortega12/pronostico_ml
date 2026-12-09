@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from math import isnan
-from typing import AbstractSet, Sequence
+from typing import AbstractSet, Mapping, Sequence
 
 from .climate_adjust import (
     WH_SCALE,
@@ -58,13 +58,19 @@ def count_day_types(
     return n_lab, n_sab, n_fest_dom
 
 
-def _safe_prom_total(prom_dia: PromDia, counts: tuple[int, int, int]) -> float:
+def _safe_prom_total(
+    prom_dia: PromDia,
+    counts: tuple[int, int, int],
+    observed_total: float = 0.0,
+) -> float:
+    """Demanda observada más ``Prom_Dia`` por los días que faltan (``counts``)."""
+
     values = [
         (prom_dia.ordinario, counts[0]),
         (prom_dia.sabado, counts[1]),
         (prom_dia.domingo_festivo, counts[2]),
     ]
-    total = 0.0
+    total = observed_total
     for median_value, count in values:
         if count and not isnan(median_value):
             total += median_value * count
@@ -79,11 +85,15 @@ def assemble_month(
     observed_count: int,
     prom_dia: PromDia,
     adjuster: ClimateAdjuster | None = None,
+    observed: Mapping[date, float] | None = None,
 ) -> AssembledMonth:
     """Arma AssembledData y los 4 totales (f3, f5, f6, prom_dia).
 
     f4 (lineal) se calcula por fidelidad al dump pero no entra en los 4 totales.
     f5/f6 usan correctores residuales calibrados con fallback lineal.
+    ``observed`` es la demanda real del mes: el cuarto total es esa demanda más
+    ``Prom_Dia`` en los demás días (el fragmento aplicaba ``Prom_Dia`` al mes
+    entero e ignoraba lo ya observado).
     """
 
     climate_adjuster = adjuster or get_default_adjuster()
@@ -152,11 +162,13 @@ def assemble_month(
         temps_sm,
     ]
 
-    counts = count_day_types(dates, holidays)
+    observed = observed or {}
+    counts = count_day_types([d for d in dates if d not in observed], holidays)
+    observed_total = sum(float(observed[d]) for d in dates if d in observed)
     totals = (
         sum(f3) / 1e6,
         sum(f5) / 1e6,
         sum(f6) / 1e6,
-        _safe_prom_total(prom_dia, counts),
+        _safe_prom_total(prom_dia, counts, observed_total),
     )
     return AssembledMonth(matrix=matrix, totals_gw=totals)

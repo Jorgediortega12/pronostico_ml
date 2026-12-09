@@ -7,11 +7,13 @@ fragmento MATLAB sobre una ventana Jun/2026 con weekday conocido:
     Jun 06 Sáb(7)  Jun 07 Dom(1)  Jun 08 Lun(2)  ...  Jun 12 Vie(6)
 """
 
+import calendar
 import math
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
+from api.services.calendar_co import holidays_year
 from api.services.mpm_legacy.day_types import TipoDia, day_type, matlab_weekday
 from api.services.mpm_legacy.similar_days import (
     DESV_NO_MATCH,
@@ -251,3 +253,26 @@ def test_select_similar_demand_applies_threshold():
 def test_fill_base_demands_rejects_misaligned_temps():
     with pytest.raises(ValueError):
         fill_base_demands(WINDOW, {}, set(), [30.0], _previous_pool())
+
+
+@pytest.mark.parametrize("year,month", [(2022, 1), (2027, 5), (2028, 1)])
+def test_holiday_first_saturday_does_not_zero_the_other_saturdays(year, month):
+    holidays = holidays_year(year) | holidays_year(year - 1)
+    dates = [date(year, month, d) for d in range(1, calendar.monthrange(year, month)[1] + 1)]
+    saturdays = [d for d in dates if d.weekday() == 5]
+    assert saturdays[0] in holidays
+    first = dates[0] - timedelta(days=31)
+    previous = [first + timedelta(days=i) for i in range(31)]
+    demand = {5: 24e6, 6: 20e6}
+    historic = [
+        HistoricDay(d, demand.get(d.weekday(), 30e6), 30.0, day_type(d, holidays))
+        for d in previous
+    ]
+    values = fill_base_demands(dates, {}, holidays, [30.0] * len(dates), historic)
+
+    assert all(v > 0 for v in values)
+    working = [values[dates.index(d)] for d in saturdays if d not in holidays]
+    assert working and working == [24e6] * len(working)
+    # El sábado festivo sigue tratándose como domingo-festivo.
+    sunday = next(d for d in dates if d.weekday() == 6)
+    assert values[dates.index(saturdays[0])] == values[dates.index(sunday)]

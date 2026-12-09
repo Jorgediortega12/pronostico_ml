@@ -1,0 +1,963 @@
+per,modo,tipo,modelo,mape,sesgo,n
+2022-23,observado,1lun,media4,3.612,-0.008,283
+2022-23,observado,1lun,media4T,2.041,-0.237,283
+2022-23,observado,1lun,mpm1,4.202,1.716,283
+2022-23,observado,1lun,mpm2,1.923,-0.028,283
+2022-23,observado,1lun,mpm2_dow,1.947,-0.228,283
+2022-23,observado,1lun,mpm2prod,1.666,-0.13,283
+2022-23,observado,1lun,mpm3,1.892,-0.038,283
+2022-23,observado,1lun,mpm3_dow,1.916,-0.236,283
+2022-23,observado,1lun,mpm3prod,1.734,-0.141,283
+2022-23,observado,1lun,mpm4,3.337,0.328,283
+2022-23,observado,1lun,naive7,4.539,-0.963,283
+2022-23,observado,1lun,prom_mpm2_reg,1.917,-0.029,283
+2022-23,observado,1lun,reg,2.125,-0.031,283
+2022-23,observado,2mar-vie,media4,4.024,-0.117,1372
+2022-23,observado,2mar-vie,media4T,2.34,-0.073,1372
+2022-23,observado,2mar-vie,mpm1,4.629,0.576,1372
+2022-23,observado,2mar-vie,mpm2,2.14,-0.069,1372
+2022-23,observado,2mar-vie,mpm2_dow,2.124,-0.015,1372
+2022-23,observado,2mar-vie,mpm2prod,1.893,-0.011,1372
+2022-23,observado,2mar-vie,mpm3,2.137,-0.088,1372
+2022-23,observado,2mar-vie,mpm3_dow,2.121,-0.037,1372
+2022-23,observado,2mar-vie,mpm3prod,1.821,-0.054,1372
+2022-23,observado,2mar-vie,mpm4,3.711,-0.198,1372
+2022-23,observado,2mar-vie,naive7,4.762,-0.038,1372
+2022-23,observado,2mar-vie,prom_mpm2_reg,2.023,0.011,1372
+2022-23,observado,2mar-vie,reg,2.082,0.092,1372
+2022-23,observado,6sab,media4,4.429,-0.121,336
+2022-23,observado,6sab,media4T,2.335,-0.183,336
+2022-23,observado,6sab,mpm1,9.115,-4.191,336
+2022-23,observado,6sab,mpm2,2.153,-0.269,336
+2022-23,observado,6sab,mpm2_dow,2.143,-0.294,336
+2022-23,observado,6sab,mpm2prod,1.702,-0.289,336
+2022-23,observado,6sab,mpm3,2.171,-0.266,336
+2022-23,observado,6sab,mpm3_dow,2.159,-0.288,336
+2022-23,observado,6sab,mpm3prod,1.71,-0.157,336
+2022-23,observado,6sab,mpm4,4.378,-0.16,336
+2022-23,observado,6sab,naive7,4.71,0.127,336
+2022-23,observado,6sab,prom_mpm2_reg,1.903,-0.152,336
+2022-23,observado,6sab,reg,1.865,-0.036,336
+2022-23,observado,7dom,media4,5.031,0.577,348
+2022-23,observado,7dom,media4T,2.938,0.385,348
+2022-23,observado,7dom,mpm1,4.821,0.616,348
+2022-23,observado,7dom,mpm2,2.588,0.525,348
+2022-23,observado,7dom,mpm2_dow,2.582,0.498,348
+2022-23,observado,7dom,mpm2prod,2.198,0.134,348
+2022-23,observado,7dom,mpm3,2.599,0.5,348
+2022-23,observado,7dom,mpm3_dow,2.594,0.476,348
+2022-23,observado,7dom,mpm3prod,2.18,0.129,348
+2022-23,observado,7dom,mpm4,5.102,0.407,348
+2022-23,observado,7dom,naive7,5.813,0.445,348
+2022-23,observado,7dom,prom_mpm2_reg,2.508,0.427,348
+2022-23,observado,7dom,reg,2.587,0.329,348
+2022-23,observado,festivo,media4,6.707,-0.308,85
+2022-23,observado,festivo,media4T,3.406,-1.201,85
+2022-23,observado,festivo,mpm1,6.502,-0.231,85
+2022-23,observado,festivo,mpm2,3.068,-1.007,85
+2022-23,observado,festivo,mpm2_dow,3.053,-1.034,85
+2022-23,observado,festivo,mpm2prod,2.109,-0.817,85
+2022-23,observado,festivo,mpm3,3.079,-1.026,85
+2022-23,observado,festivo,mpm3_dow,3.06,-1.046,85
+2022-23,observado,festivo,mpm3prod,2.233,-0.78,85
+2022-23,observado,festivo,mpm4,6.853,-0.666,85
+2022-23,observado,festivo,naive7,7.014,3.069,85
+2022-23,observado,festivo,prom_mpm2_reg,2.618,-0.818,85
+2022-23,observado,festivo,reg,2.341,-0.629,85
+2022-23,observado,fin de año,media4,3.574,-3.421,104
+2022-23,observado,fin de año,media4T,2.006,-1.663,104
+2022-23,observado,fin de año,mpm1,3.289,-2.964,104
+2022-23,observado,fin de año,mpm2,1.564,-0.592,104
+2022-23,observado,fin de año,mpm2_dow,1.524,-0.582,104
+2022-23,observado,fin de año,mpm2prod,1.414,-0.004,104
+2022-23,observado,fin de año,mpm3,1.553,-0.662,104
+2022-23,observado,fin de año,mpm3_dow,1.512,-0.651,104
+2022-23,observado,fin de año,mpm3prod,1.436,0.084,104
+2022-23,observado,fin de año,mpm4,4.081,-4.01,104
+2022-23,observado,fin de año,naive7,2.939,-1.985,104
+2022-23,observado,fin de año,prom_mpm2_reg,1.509,-0.315,104
+2022-23,observado,fin de año,reg,1.726,-0.038,104
+2022-23,observado,semana santa,media4,3.279,-2.591,28
+2022-23,observado,semana santa,media4T,1.914,-1.425,28
+2022-23,observado,semana santa,mpm1,5.338,-4.411,28
+2022-23,observado,semana santa,mpm2,2.186,-1.701,28
+2022-23,observado,semana santa,mpm2_dow,2.263,-1.735,28
+2022-23,observado,semana santa,mpm2prod,1.573,-1.458,28
+2022-23,observado,semana santa,mpm3,2.189,-1.693,28
+2022-23,observado,semana santa,mpm3_dow,2.268,-1.728,28
+2022-23,observado,semana santa,mpm3prod,1.282,-1.218,28
+2022-23,observado,semana santa,mpm4,4.164,-3.089,28
+2022-23,observado,semana santa,naive7,4.635,-1.374,28
+2022-23,observado,semana santa,prom_mpm2_reg,1.765,-1.097,28
+2022-23,observado,semana santa,reg,1.742,-0.494,28
+2022-23,oculto,1lun,media4,3.612,-0.008,283
+2022-23,oculto,1lun,media4T,3.366,0.176,283
+2022-23,oculto,1lun,mpm1,4.44,2.203,283
+2022-23,oculto,1lun,mpm2,3.214,0.381,283
+2022-23,oculto,1lun,mpm2_dow,3.198,0.179,283
+2022-23,oculto,1lun,mpm2prod,3.172,0.394,283
+2022-23,oculto,1lun,mpm3,3.211,0.358,283
+2022-23,oculto,1lun,mpm3_dow,3.191,0.159,283
+2022-23,oculto,1lun,mpm3prod,3.208,0.309,283
+2022-23,oculto,1lun,mpm4,3.337,0.328,283
+2022-23,oculto,1lun,naive7,4.539,-0.963,283
+2022-23,oculto,1lun,prom_mpm2_reg,3.345,0.416,283
+2022-23,oculto,1lun,reg,3.549,0.45,283
+2022-23,oculto,2mar-vie,media4,4.024,-0.117,1372
+2022-23,oculto,2mar-vie,media4T,3.915,-0.158,1372
+2022-23,oculto,2mar-vie,mpm1,4.738,1.147,1372
+2022-23,oculto,2mar-vie,mpm2,3.774,-0.155,1372
+2022-23,oculto,2mar-vie,mpm2_dow,3.781,-0.1,1372
+2022-23,oculto,2mar-vie,mpm2prod,3.804,-0.142,1372
+2022-23,oculto,2mar-vie,mpm3,3.787,-0.181,1372
+2022-23,oculto,2mar-vie,mpm3_dow,3.794,-0.128,1372
+2022-23,oculto,2mar-vie,mpm3prod,3.815,-0.243,1372
+2022-23,oculto,2mar-vie,mpm4,3.711,-0.198,1372
+2022-23,oculto,2mar-vie,naive7,4.762,-0.038,1372
+2022-23,oculto,2mar-vie,prom_mpm2_reg,3.823,-0.126,1372
+2022-23,oculto,2mar-vie,reg,3.937,-0.098,1372
+2022-23,oculto,6sab,media4,4.429,-0.121,336
+2022-23,oculto,6sab,media4T,3.977,-0.127,336
+2022-23,oculto,6sab,mpm1,9.121,-4.128,336
+2022-23,oculto,6sab,mpm2,3.782,-0.218,336
+2022-23,oculto,6sab,mpm2_dow,3.763,-0.244,336
+2022-23,oculto,6sab,mpm2prod,3.612,-0.167,336
+2022-23,oculto,6sab,mpm3,3.808,-0.231,336
+2022-23,oculto,6sab,mpm3_dow,3.787,-0.253,336
+2022-23,oculto,6sab,mpm3prod,3.66,-0.163,336
+2022-23,oculto,6sab,mpm4,4.378,-0.16,336
+2022-23,oculto,6sab,naive7,4.71,0.127,336
+2022-23,oculto,6sab,prom_mpm2_reg,3.78,-0.06,336
+2022-23,oculto,6sab,reg,3.844,0.097,336
+2022-23,oculto,7dom,media4,5.031,0.577,348
+2022-23,oculto,7dom,media4T,4.609,0.971,348
+2022-23,oculto,7dom,mpm1,4.821,0.616,348
+2022-23,oculto,7dom,mpm2,4.294,1.106,348
+2022-23,oculto,7dom,mpm2_dow,4.276,1.078,348
+2022-23,oculto,7dom,mpm2prod,4.183,1.077,348
+2022-23,oculto,7dom,mpm3,4.305,1.076,348
+2022-23,oculto,7dom,mpm3_dow,4.285,1.052,348
+2022-23,oculto,7dom,mpm3prod,4.21,1.048,348
+2022-23,oculto,7dom,mpm4,5.102,0.407,348
+2022-23,oculto,7dom,naive7,5.813,0.445,348
+2022-23,oculto,7dom,prom_mpm2_reg,4.422,1.17,348
+2022-23,oculto,7dom,reg,4.576,1.234,348
+2022-23,oculto,festivo,media4,6.707,-0.308,85
+2022-23,oculto,festivo,media4T,6.095,-0.176,85
+2022-23,oculto,festivo,mpm1,6.502,-0.231,85
+2022-23,oculto,festivo,mpm2,5.804,0.009,85
+2022-23,oculto,festivo,mpm2_dow,5.781,-0.018,85
+2022-23,oculto,festivo,mpm2prod,5.528,0.441,85
+2022-23,oculto,festivo,mpm3,5.786,-0.014,85
+2022-23,oculto,festivo,mpm3_dow,5.762,-0.035,85
+2022-23,oculto,festivo,mpm3prod,5.502,0.362,85
+2022-23,oculto,festivo,mpm4,6.853,-0.666,85
+2022-23,oculto,festivo,naive7,7.014,3.069,85
+2022-23,oculto,festivo,prom_mpm2_reg,5.861,0.338,85
+2022-23,oculto,festivo,reg,5.968,0.667,85
+2022-23,oculto,fin de año,media4,3.574,-3.421,104
+2022-23,oculto,fin de año,media4T,3.051,-2.935,104
+2022-23,oculto,fin de año,mpm1,3.558,-3.161,104
+2022-23,oculto,fin de año,mpm2,2.239,-1.881,104
+2022-23,oculto,fin de año,mpm2_dow,2.172,-1.872,104
+2022-23,oculto,fin de año,mpm2prod,2.266,-1.821,104
+2022-23,oculto,fin de año,mpm3,2.225,-1.858,104
+2022-23,oculto,fin de año,mpm3_dow,2.16,-1.847,104
+2022-23,oculto,fin de año,mpm3prod,2.223,-1.487,104
+2022-23,oculto,fin de año,mpm4,4.081,-4.01,104
+2022-23,oculto,fin de año,naive7,2.939,-1.985,104
+2022-23,oculto,fin de año,prom_mpm2_reg,2.202,-1.795,104
+2022-23,oculto,fin de año,reg,2.231,-1.709,104
+2022-23,oculto,semana santa,media4,3.279,-2.591,28
+2022-23,oculto,semana santa,media4T,2.866,-1.438,28
+2022-23,oculto,semana santa,mpm1,4.863,-3.762,28
+2022-23,oculto,semana santa,mpm2,2.98,-1.715,28
+2022-23,oculto,semana santa,mpm2_dow,3.033,-1.75,28
+2022-23,oculto,semana santa,mpm2prod,2.962,-1.74,28
+2022-23,oculto,semana santa,mpm3,2.989,-1.787,28
+2022-23,oculto,semana santa,mpm3_dow,3.04,-1.823,28
+2022-23,oculto,semana santa,mpm3prod,3.072,-2.182,28
+2022-23,oculto,semana santa,mpm4,4.164,-3.089,28
+2022-23,oculto,semana santa,naive7,4.635,-1.374,28
+2022-23,oculto,semana santa,prom_mpm2_reg,2.791,-1.083,28
+2022-23,oculto,semana santa,reg,2.705,-0.45,28
+2024,observado,1lun,media4,5.378,1.061,146
+2024,observado,1lun,media4T,2.3,0.229,146
+2024,observado,1lun,mpm1,5.655,0.197,146
+2024,observado,1lun,mpm2,2.201,-0.17,146
+2024,observado,1lun,mpm2_dow,2.173,-0.001,146
+2024,observado,1lun,mpm2prod,1.892,-0.163,146
+2024,observado,1lun,mpm3,2.156,-0.188,146
+2024,observado,1lun,mpm3_dow,2.103,0.043,146
+2024,observado,1lun,mpm3prod,1.744,-0.096,146
+2024,observado,1lun,mpm4,5.533,0.577,146
+2024,observado,1lun,naive7,6.849,-0.554,146
+2024,observado,1lun,prom_mpm2_reg,2.018,0.04,146
+2024,observado,1lun,reg,2.052,0.25,146
+2024,observado,2mar-vie,media4,4.647,0.335,679
+2024,observado,2mar-vie,media4T,2.285,-0.086,679
+2024,observado,2mar-vie,mpm1,4.5,0.489,679
+2024,observado,2mar-vie,mpm2,2.06,-0.134,679
+2024,observado,2mar-vie,mpm2_dow,2.08,-0.172,679
+2024,observado,2mar-vie,mpm2prod,1.922,-0.228,679
+2024,observado,2mar-vie,mpm3,1.946,-0.129,679
+2024,observado,2mar-vie,mpm3_dow,1.98,-0.178,679
+2024,observado,2mar-vie,mpm3prod,1.722,-0.176,679
+2024,observado,2mar-vie,mpm4,4.51,0.709,679
+2024,observado,2mar-vie,naive7,4.919,-0.324,679
+2024,observado,2mar-vie,prom_mpm2_reg,2.004,-0.041,679
+2024,observado,2mar-vie,reg,2.073,0.052,679
+2024,observado,6sab,media4,4.479,0.297,170
+2024,observado,6sab,media4T,2.074,-0.108,170
+2024,observado,6sab,mpm1,5.219,-0.65,170
+2024,observado,6sab,mpm2,2.193,-0.145,170
+2024,observado,6sab,mpm2_dow,2.195,-0.126,170
+2024,observado,6sab,mpm2prod,1.899,0.087,170
+2024,observado,6sab,mpm3,2.046,-0.243,170
+2024,observado,6sab,mpm3_dow,2.046,-0.22,170
+2024,observado,6sab,mpm3prod,1.667,-0.15,170
+2024,observado,6sab,mpm4,4.854,0.202,170
+2024,observado,6sab,naive7,5.412,-0.368,170
+2024,observado,6sab,prom_mpm2_reg,1.899,-0.108,170
+2024,observado,6sab,reg,1.784,-0.071,170
+2024,observado,7dom,media4,5.187,0.562,175
+2024,observado,7dom,media4T,2.428,0.024,175
+2024,observado,7dom,mpm1,5.261,0.733,175
+2024,observado,7dom,mpm2,2.268,-0.221,175
+2024,observado,7dom,mpm2_dow,2.267,-0.206,175
+2024,observado,7dom,mpm2prod,1.816,-0.247,175
+2024,observado,7dom,mpm3,2.208,-0.251,175
+2024,observado,7dom,mpm3_dow,2.208,-0.232,175
+2024,observado,7dom,mpm3prod,1.619,-0.217,175
+2024,observado,7dom,mpm4,5.57,0.76,175
+2024,observado,7dom,naive7,6.402,0.315,175
+2024,observado,7dom,prom_mpm2_reg,2.067,-0.118,175
+2024,observado,7dom,reg,2.104,-0.016,175
+2024,observado,festivo,media4,7.393,1.136,27
+2024,observado,festivo,media4T,3.576,0.153,27
+2024,observado,festivo,mpm1,7.013,1.21,27
+2024,observado,festivo,mpm2,3.256,0.707,27
+2024,observado,festivo,mpm2_dow,3.253,0.744,27
+2024,observado,festivo,mpm2prod,2.879,0.728,27
+2024,observado,festivo,mpm3,3.458,0.829,27
+2024,observado,festivo,mpm3_dow,3.467,0.868,27
+2024,observado,festivo,mpm3prod,3.025,1.067,27
+2024,observado,festivo,mpm4,7.076,1.163,27
+2024,observado,festivo,naive7,7.426,2.281,27
+2024,observado,festivo,prom_mpm2_reg,3.024,0.993,27
+2024,observado,festivo,reg,2.962,1.28,27
+2024,observado,fin de año,media4,2.622,-0.344,52
+2024,observado,fin de año,media4T,3.171,-2.935,52
+2024,observado,fin de año,mpm1,3.888,-0.185,52
+2024,observado,fin de año,mpm2,2.185,-1.423,52
+2024,observado,fin de año,mpm2_dow,2.149,-1.464,52
+2024,observado,fin de año,mpm2prod,2.595,-2.261,52
+2024,observado,fin de año,mpm3,1.972,-1.332,52
+2024,observado,fin de año,mpm3_dow,1.959,-1.354,52
+2024,observado,fin de año,mpm3prod,2.365,-2.155,52
+2024,observado,fin de año,mpm4,3.294,-2.858,52
+2024,observado,fin de año,naive7,3.39,2.761,52
+2024,observado,fin de año,prom_mpm2_reg,2.799,-2.498,52
+2024,observado,fin de año,reg,3.77,-3.573,52
+2024,observado,semana santa,media4,3.102,0.346,35
+2024,observado,semana santa,media4T,2.706,-1.885,35
+2024,observado,semana santa,mpm1,2.62,0.401,35
+2024,observado,semana santa,mpm2,2.339,-0.925,35
+2024,observado,semana santa,mpm2_dow,2.429,-1.037,35
+2024,observado,semana santa,mpm2prod,2.665,-1.435,35
+2024,observado,semana santa,mpm3,2.166,-0.73,35
+2024,observado,semana santa,mpm3_dow,2.227,-0.8,35
+2024,observado,semana santa,mpm3prod,2.311,-1.209,35
+2024,observado,semana santa,mpm4,2.616,-0.863,35
+2024,observado,semana santa,naive7,5.326,4.166,35
+2024,observado,semana santa,prom_mpm2_reg,2.551,-1.071,35
+2024,observado,semana santa,reg,2.795,-1.216,35
+2024,oculto,1lun,media4,5.378,1.061,146
+2024,oculto,1lun,media4T,5.066,-0.485,146
+2024,oculto,1lun,mpm1,5.633,0.509,146
+2024,oculto,1lun,mpm2,5.125,-0.886,146
+2024,oculto,1lun,mpm2_dow,5.068,-0.72,146
+2024,oculto,1lun,mpm2prod,5.144,-0.981,146
+2024,oculto,1lun,mpm3,5.049,-0.887,146
+2024,oculto,1lun,mpm3_dow,4.954,-0.661,146
+2024,oculto,1lun,mpm3prod,5.011,-0.963,146
+2024,oculto,1lun,mpm4,5.533,0.577,146
+2024,oculto,1lun,naive7,6.849,-0.554,146
+2024,oculto,1lun,prom_mpm2_reg,5.085,-0.762,146
+2024,oculto,1lun,reg,5.098,-0.637,146
+2024,oculto,2mar-vie,media4,4.647,0.335,679
+2024,oculto,2mar-vie,media4T,4.324,-0.625,679
+2024,oculto,2mar-vie,mpm1,4.739,0.818,679
+2024,oculto,2mar-vie,mpm2,4.189,-0.675,679
+2024,oculto,2mar-vie,mpm2_dow,4.24,-0.712,679
+2024,oculto,2mar-vie,mpm2prod,4.214,-0.77,679
+2024,oculto,2mar-vie,mpm3,4.092,-0.684,679
+2024,oculto,2mar-vie,mpm3_dow,4.147,-0.731,679
+2024,oculto,2mar-vie,mpm3prod,4.084,-0.754,679
+2024,oculto,2mar-vie,mpm4,4.51,0.709,679
+2024,oculto,2mar-vie,naive7,4.919,-0.324,679
+2024,oculto,2mar-vie,prom_mpm2_reg,4.202,-0.608,679
+2024,oculto,2mar-vie,reg,4.253,-0.541,679
+2024,oculto,6sab,media4,4.479,0.297,170
+2024,oculto,6sab,media4T,4.245,-0.646,170
+2024,oculto,6sab,mpm1,5.208,-0.709,170
+2024,oculto,6sab,mpm2,4.316,-0.68,170
+2024,oculto,6sab,mpm2_dow,4.316,-0.662,170
+2024,oculto,6sab,mpm2prod,4.307,-0.579,170
+2024,oculto,6sab,mpm3,4.266,-0.717,170
+2024,oculto,6sab,mpm3_dow,4.261,-0.694,170
+2024,oculto,6sab,mpm3prod,4.198,-0.705,170
+2024,oculto,6sab,mpm4,4.854,0.202,170
+2024,oculto,6sab,naive7,5.412,-0.368,170
+2024,oculto,6sab,prom_mpm2_reg,4.241,-0.744,170
+2024,oculto,6sab,reg,4.207,-0.807,170
+2024,oculto,7dom,media4,5.187,0.562,175
+2024,oculto,7dom,media4T,4.993,-0.687,175
+2024,oculto,7dom,mpm1,5.261,0.733,175
+2024,oculto,7dom,mpm2,4.945,-0.928,175
+2024,oculto,7dom,mpm2_dow,4.938,-0.913,175
+2024,oculto,7dom,mpm2prod,4.828,-1.126,175
+2024,oculto,7dom,mpm3,4.865,-0.838,175
+2024,oculto,7dom,mpm3_dow,4.858,-0.819,175
+2024,oculto,7dom,mpm3prod,4.738,-0.945,175
+2024,oculto,7dom,mpm4,5.57,0.76,175
+2024,oculto,7dom,naive7,6.402,0.315,175
+2024,oculto,7dom,prom_mpm2_reg,4.956,-0.958,175
+2024,oculto,7dom,reg,5.053,-0.988,175
+2024,oculto,festivo,media4,7.393,1.136,27
+2024,oculto,festivo,media4T,6.834,-0.207,27
+2024,oculto,festivo,mpm1,7.013,1.21,27
+2024,oculto,festivo,mpm2,6.423,0.343,27
+2024,oculto,festivo,mpm2_dow,6.412,0.38,27
+2024,oculto,festivo,mpm2prod,6.611,0.114,27
+2024,oculto,festivo,mpm3,6.358,0.513,27
+2024,oculto,festivo,mpm3_dow,6.357,0.551,27
+2024,oculto,festivo,mpm3prod,6.557,0.507,27
+2024,oculto,festivo,mpm4,7.076,1.163,27
+2024,oculto,festivo,naive7,7.426,2.281,27
+2024,oculto,festivo,prom_mpm2_reg,6.503,0.431,27
+2024,oculto,festivo,reg,6.583,0.518,27
+2024,oculto,fin de año,media4,2.622,-0.344,52
+2024,oculto,fin de año,media4T,1.779,-0.003,52
+2024,oculto,fin de año,mpm1,3.936,0.231,52
+2024,oculto,fin de año,mpm2,2.119,1.555,52
+2024,oculto,fin de año,mpm2_dow,2.097,1.513,52
+2024,oculto,fin de año,mpm2prod,1.781,1.041,52
+2024,oculto,fin de año,mpm3,2.362,2.022,52
+2024,oculto,fin de año,mpm3_dow,2.361,1.999,52
+2024,oculto,fin de año,mpm3prod,1.952,1.632,52
+2024,oculto,fin de año,mpm4,3.294,-2.858,52
+2024,oculto,fin de año,naive7,3.39,2.761,52
+2024,oculto,fin de año,prom_mpm2_reg,1.741,0.757,52
+2024,oculto,fin de año,reg,1.616,-0.04,52
+2024,oculto,semana santa,media4,3.102,0.346,35
+2024,oculto,semana santa,media4T,3.372,-1.621,35
+2024,oculto,semana santa,mpm1,2.62,0.401,35
+2024,oculto,semana santa,mpm2,3.293,-0.658,35
+2024,oculto,semana santa,mpm2_dow,3.321,-0.771,35
+2024,oculto,semana santa,mpm2prod,3.271,-0.95,35
+2024,oculto,semana santa,mpm3,3.224,-0.494,35
+2024,oculto,semana santa,mpm3_dow,3.237,-0.565,35
+2024,oculto,semana santa,mpm3prod,3.165,-0.824,35
+2024,oculto,semana santa,mpm4,2.616,-0.863,35
+2024,oculto,semana santa,naive7,5.326,4.166,35
+2024,oculto,semana santa,prom_mpm2_reg,3.375,-0.816,35
+2024,oculto,semana santa,reg,3.514,-0.974,35
+2025,observado,1lun,media4,3.472,-0.655,139
+2025,observado,1lun,media4T,1.972,-0.539,139
+2025,observado,1lun,mpm1,4.1,-0.143,139
+2025,observado,1lun,mpm2,1.631,-0.325,139
+2025,observado,1lun,mpm2_dow,1.684,-0.377,139
+2025,observado,1lun,mpm2prod,1.546,-0.295,139
+2025,observado,1lun,mpm3,1.63,-0.297,139
+2025,observado,1lun,mpm3_dow,1.674,-0.429,139
+2025,observado,1lun,mpm3prod,1.552,-0.248,139
+2025,observado,1lun,mpm4,3.28,-0.43,139
+2025,observado,1lun,naive7,4.606,-0.852,139
+2025,observado,1lun,prom_mpm2_reg,1.692,-0.185,139
+2025,observado,1lun,reg,1.921,-0.045,139
+2025,observado,2mar-vie,media4,3.562,-0.235,683
+2025,observado,2mar-vie,media4T,1.857,-0.21,683
+2025,observado,2mar-vie,mpm1,3.834,-0.173,683
+2025,observado,2mar-vie,mpm2,1.751,-0.241,683
+2025,observado,2mar-vie,mpm2_dow,1.739,-0.23,683
+2025,observado,2mar-vie,mpm2prod,1.689,-0.169,683
+2025,observado,2mar-vie,mpm3,1.667,-0.162,683
+2025,observado,2mar-vie,mpm3_dow,1.678,-0.148,683
+2025,observado,2mar-vie,mpm3prod,1.608,-0.06,683
+2025,observado,2mar-vie,mpm4,3.398,-0.253,683
+2025,observado,2mar-vie,naive7,4.227,-0.502,683
+2025,observado,2mar-vie,prom_mpm2_reg,1.726,-0.014,683
+2025,observado,2mar-vie,reg,1.815,0.212,683
+2025,observado,6sab,media4,4.787,0.112,168
+2025,observado,6sab,media4T,1.888,-0.528,168
+2025,observado,6sab,mpm1,5.284,0.809,168
+2025,observado,6sab,mpm2,1.705,-0.155,168
+2025,observado,6sab,mpm2_dow,1.701,-0.155,168
+2025,observado,6sab,mpm2prod,1.507,-0.256,168
+2025,observado,6sab,mpm3,1.605,-0.264,168
+2025,observado,6sab,mpm3_dow,1.593,-0.24,168
+2025,observado,6sab,mpm3prod,1.439,-0.379,168
+2025,observado,6sab,mpm4,4.507,0.014,168
+2025,observado,6sab,naive7,6.279,-0.309,168
+2025,observado,6sab,prom_mpm2_reg,1.628,-0.208,168
+2025,observado,6sab,reg,1.689,-0.262,168
+2025,observado,7dom,media4,4.146,-0.092,175
+2025,observado,7dom,media4T,1.709,-0.227,175
+2025,observado,7dom,mpm1,3.652,-0.251,175
+2025,observado,7dom,mpm2,1.785,-0.634,175
+2025,observado,7dom,mpm2_dow,1.784,-0.634,175
+2025,observado,7dom,mpm2prod,1.74,-0.526,175
+2025,observado,7dom,mpm3,1.697,-0.654,175
+2025,observado,7dom,mpm3_dow,1.691,-0.631,175
+2025,observado,7dom,mpm3prod,1.689,-0.532,175
+2025,observado,7dom,mpm4,3.694,-0.383,175
+2025,observado,7dom,naive7,5.202,-0.285,175
+2025,observado,7dom,prom_mpm2_reg,1.724,-0.24,175
+2025,observado,7dom,reg,1.795,0.154,175
+2025,observado,festivo,media4,6.472,-0.721,39
+2025,observado,festivo,media4T,1.868,-0.777,39
+2025,observado,festivo,mpm1,6.122,-1.229,39
+2025,observado,festivo,mpm2,2.006,-0.474,39
+2025,observado,festivo,mpm2_dow,2.002,-0.478,39
+2025,observado,festivo,mpm2prod,1.998,-0.616,39
+2025,observado,festivo,mpm3,1.939,-0.232,39
+2025,observado,festivo,mpm3_dow,1.932,-0.211,39
+2025,observado,festivo,mpm3prod,1.965,-0.457,39
+2025,observado,festivo,mpm4,6.522,-2.54,39
+2025,observado,festivo,naive7,6.889,1.483,39
+2025,observado,festivo,prom_mpm2_reg,1.902,-0.285,39
+2025,observado,festivo,reg,1.844,-0.096,39
+2025,observado,fin de año,media4,4.001,-3.638,52
+2025,observado,fin de año,media4T,3.111,-2.632,52
+2025,observado,fin de año,mpm1,4.547,-4.37,52
+2025,observado,fin de año,mpm2,2.227,-1.226,52
+2025,observado,fin de año,mpm2_dow,2.32,-1.152,52
+2025,observado,fin de año,mpm2prod,2.371,-1.617,52
+2025,observado,fin de año,mpm3,2.039,-0.226,52
+2025,observado,fin de año,mpm3_dow,2.11,-0.147,52
+2025,observado,fin de año,mpm3prod,2.013,-0.559,52
+2025,observado,fin de año,mpm4,2.627,-2.305,52
+2025,observado,fin de año,naive7,4.446,-3.167,52
+2025,observado,fin de año,prom_mpm2_reg,2.323,-1.459,52
+2025,observado,fin de año,reg,2.566,-1.691,52
+2025,observado,semana santa,media4,4.632,-4.632,22
+2025,observado,semana santa,media4T,1.995,-0.211,22
+2025,observado,semana santa,mpm1,5.392,-4.666,22
+2025,observado,semana santa,mpm2,2.296,-0.059,22
+2025,observado,semana santa,mpm2_dow,2.263,-0.037,22
+2025,observado,semana santa,mpm2prod,2.084,0.254,22
+2025,observado,semana santa,mpm3,1.942,-0.269,22
+2025,observado,semana santa,mpm3_dow,1.926,-0.237,22
+2025,observado,semana santa,mpm3prod,1.665,-0.029,22
+2025,observado,semana santa,mpm4,5.506,-5.506,22
+2025,observado,semana santa,naive7,4.991,-4.947,22
+2025,observado,semana santa,prom_mpm2_reg,2.0,0.288,22
+2025,observado,semana santa,reg,1.782,0.634,22
+2025,oculto,1lun,media4,3.472,-0.655,139
+2025,oculto,1lun,media4T,3.3,-0.898,139
+2025,oculto,1lun,mpm1,4.216,-0.148,139
+2025,oculto,1lun,mpm2,3.031,-0.686,139
+2025,oculto,1lun,mpm2_dow,3.078,-0.737,139
+2025,oculto,1lun,mpm2prod,2.886,-0.669,139
+2025,oculto,1lun,mpm3,2.996,-0.527,139
+2025,oculto,1lun,mpm3_dow,3.017,-0.658,139
+2025,oculto,1lun,mpm3prod,2.828,-0.487,139
+2025,oculto,1lun,mpm4,3.28,-0.43,139
+2025,oculto,1lun,naive7,4.606,-0.852,139
+2025,oculto,1lun,prom_mpm2_reg,3.094,-0.551,139
+2025,oculto,1lun,reg,3.272,-0.415,139
+2025,oculto,2mar-vie,media4,3.562,-0.235,683
+2025,oculto,2mar-vie,media4T,3.365,-0.546,683
+2025,oculto,2mar-vie,mpm1,4.036,0.5,683
+2025,oculto,2mar-vie,mpm2,3.299,-0.576,683
+2025,oculto,2mar-vie,mpm2_dow,3.299,-0.565,683
+2025,oculto,2mar-vie,mpm2prod,3.212,-0.514,683
+2025,oculto,2mar-vie,mpm3,3.251,-0.45,683
+2025,oculto,2mar-vie,mpm3_dow,3.265,-0.435,683
+2025,oculto,2mar-vie,mpm3prod,3.157,-0.366,683
+2025,oculto,2mar-vie,mpm4,3.398,-0.253,683
+2025,oculto,2mar-vie,naive7,4.227,-0.502,683
+2025,oculto,2mar-vie,prom_mpm2_reg,3.289,-0.371,683
+2025,oculto,2mar-vie,reg,3.33,-0.166,683
+2025,oculto,6sab,media4,4.787,0.112,168
+2025,oculto,6sab,media4T,4.311,-0.018,168
+2025,oculto,6sab,mpm1,5.544,1.313,168
+2025,oculto,6sab,mpm2,4.377,0.359,168
+2025,oculto,6sab,mpm2_dow,4.376,0.358,168
+2025,oculto,6sab,mpm2prod,4.269,0.337,168
+2025,oculto,6sab,mpm3,4.358,0.316,168
+2025,oculto,6sab,mpm3_dow,4.357,0.339,168
+2025,oculto,6sab,mpm3prod,4.228,0.249,168
+2025,oculto,6sab,mpm4,4.507,0.014,168
+2025,oculto,6sab,naive7,6.279,-0.309,168
+2025,oculto,6sab,prom_mpm2_reg,4.319,0.341,168
+2025,oculto,6sab,reg,4.313,0.324,168
+2025,oculto,7dom,media4,4.146,-0.092,175
+2025,oculto,7dom,media4T,3.627,-0.188,175
+2025,oculto,7dom,mpm1,3.652,-0.251,175
+2025,oculto,7dom,mpm2,3.72,-0.593,175
+2025,oculto,7dom,mpm2_dow,3.72,-0.593,175
+2025,oculto,7dom,mpm2prod,3.644,-0.536,175
+2025,oculto,7dom,mpm3,3.746,-0.42,175
+2025,oculto,7dom,mpm3_dow,3.745,-0.397,175
+2025,oculto,7dom,mpm3prod,3.652,-0.347,175
+2025,oculto,7dom,mpm4,3.694,-0.383,175
+2025,oculto,7dom,naive7,5.202,-0.285,175
+2025,oculto,7dom,prom_mpm2_reg,3.664,-0.246,175
+2025,oculto,7dom,reg,3.67,0.102,175
+2025,oculto,festivo,media4,6.472,-0.721,39
+2025,oculto,festivo,media4T,5.884,-1.272,39
+2025,oculto,festivo,mpm1,6.122,-1.229,39
+2025,oculto,festivo,mpm2,6.048,-0.964,39
+2025,oculto,festivo,mpm2_dow,6.054,-0.968,39
+2025,oculto,festivo,mpm2prod,6.001,-1.063,39
+2025,oculto,festivo,mpm3,6.106,-0.694,39
+2025,oculto,festivo,mpm3_dow,6.105,-0.674,39
+2025,oculto,festivo,mpm3prod,6.028,-0.94,39
+2025,oculto,festivo,mpm4,6.522,-2.54,39
+2025,oculto,festivo,naive7,6.889,1.483,39
+2025,oculto,festivo,prom_mpm2_reg,5.901,-0.819,39
+2025,oculto,festivo,reg,5.764,-0.673,39
+2025,oculto,fin de año,media4,4.001,-3.638,52
+2025,oculto,fin de año,media4T,2.619,-2.388,52
+2025,oculto,fin de año,mpm1,5.0,-4.779,52
+2025,oculto,fin de año,mpm2,1.925,-0.974,52
+2025,oculto,fin de año,mpm2_dow,2.027,-0.901,52
+2025,oculto,fin de año,mpm2prod,2.0,-1.607,52
+2025,oculto,fin de año,mpm3,2.064,-0.213,52
+2025,oculto,fin de año,mpm3_dow,2.152,-0.135,52
+2025,oculto,fin de año,mpm3prod,1.839,-0.921,52
+2025,oculto,fin de año,mpm4,2.627,-2.305,52
+2025,oculto,fin de año,naive7,4.446,-3.167,52
+2025,oculto,fin de año,prom_mpm2_reg,1.807,-1.205,52
+2025,oculto,fin de año,reg,1.926,-1.436,52
+2025,oculto,semana santa,media4,4.632,-4.632,22
+2025,oculto,semana santa,media4T,5.491,-5.491,22
+2025,oculto,semana santa,mpm1,5.411,-4.867,22
+2025,oculto,semana santa,mpm2,5.346,-5.346,22
+2025,oculto,semana santa,mpm2_dow,5.325,-5.325,22
+2025,oculto,semana santa,mpm2prod,5.551,-5.551,22
+2025,oculto,semana santa,mpm3,5.429,-5.429,22
+2025,oculto,semana santa,mpm3_dow,5.398,-5.398,22
+2025,oculto,semana santa,mpm3prod,5.661,-5.661,22
+2025,oculto,semana santa,mpm4,5.506,-5.506,22
+2025,oculto,semana santa,naive7,4.991,-4.947,22
+2025,oculto,semana santa,prom_mpm2_reg,5.252,-5.252,22
+2025,oculto,semana santa,reg,5.158,-5.158,22
+26 ene-ago,observado,1lun,media4,4.745,0.096,84
+26 ene-ago,observado,1lun,media4T,3.566,0.259,84
+26 ene-ago,observado,1lun,mpm1,6.068,0.842,84
+26 ene-ago,observado,1lun,mpm2,3.362,0.407,84
+26 ene-ago,observado,1lun,mpm2_dow,3.4,0.659,84
+26 ene-ago,observado,1lun,mpm2prod,3.396,0.403,84
+26 ene-ago,observado,1lun,mpm3,3.345,0.064,84
+26 ene-ago,observado,1lun,mpm3_dow,3.331,0.407,84
+26 ene-ago,observado,1lun,mpm3prod,3.362,0.057,84
+26 ene-ago,observado,1lun,mpm4,4.906,0.734,84
+26 ene-ago,observado,1lun,naive7,5.919,-0.116,84
+26 ene-ago,observado,1lun,prom_mpm2_reg,3.449,0.648,84
+26 ene-ago,observado,1lun,reg,3.599,0.89,84
+26 ene-ago,observado,2mar-vie,media4,3.727,-1.36,474
+26 ene-ago,observado,2mar-vie,media4T,3.397,-0.726,474
+26 ene-ago,observado,2mar-vie,mpm1,3.806,0.281,474
+26 ene-ago,observado,2mar-vie,mpm2,3.018,0.155,474
+26 ene-ago,observado,2mar-vie,mpm2_dow,3.047,0.115,474
+26 ene-ago,observado,2mar-vie,mpm2prod,3.038,0.139,474
+26 ene-ago,observado,2mar-vie,mpm3,2.683,-0.095,474
+26 ene-ago,observado,2mar-vie,mpm3_dow,2.653,-0.202,474
+26 ene-ago,observado,2mar-vie,mpm3prod,2.683,-0.118,474
+26 ene-ago,observado,2mar-vie,mpm4,3.608,-1.101,474
+26 ene-ago,observado,2mar-vie,naive7,4.428,-0.393,474
+26 ene-ago,observado,2mar-vie,prom_mpm2_reg,3.092,-0.015,474
+26 ene-ago,observado,2mar-vie,reg,3.38,-0.184,474
+26 ene-ago,observado,6sab,media4,4.01,-1.492,124
+26 ene-ago,observado,6sab,media4T,3.027,-0.953,124
+26 ene-ago,observado,6sab,mpm1,4.517,-1.434,124
+26 ene-ago,observado,6sab,mpm2,2.631,-0.678,124
+26 ene-ago,observado,6sab,mpm2_dow,2.616,-0.67,124
+26 ene-ago,observado,6sab,mpm2prod,2.644,-0.699,124
+26 ene-ago,observado,6sab,mpm3,2.816,-0.508,124
+26 ene-ago,observado,6sab,mpm3_dow,2.804,-0.441,124
+26 ene-ago,observado,6sab,mpm3prod,2.823,-0.531,124
+26 ene-ago,observado,6sab,mpm4,3.812,-1.157,124
+26 ene-ago,observado,6sab,naive7,4.529,-0.76,124
+26 ene-ago,observado,6sab,prom_mpm2_reg,2.639,-0.535,124
+26 ene-ago,observado,6sab,reg,2.98,-0.392,124
+26 ene-ago,observado,7dom,media4,4.406,-1.012,119
+26 ene-ago,observado,7dom,media4T,3.661,-0.073,119
+26 ene-ago,observado,7dom,mpm1,4.085,-2.147,119
+26 ene-ago,observado,7dom,mpm2,3.542,-0.103,119
+26 ene-ago,observado,7dom,mpm2_dow,3.538,-0.08,119
+26 ene-ago,observado,7dom,mpm2prod,3.559,-0.128,119
+26 ene-ago,observado,7dom,mpm3,3.447,0.006,119
+26 ene-ago,observado,7dom,mpm3_dow,3.48,0.076,119
+26 ene-ago,observado,7dom,mpm3prod,3.404,-0.015,119
+26 ene-ago,observado,7dom,mpm4,4.034,-1.111,119
+26 ene-ago,observado,7dom,naive7,5.405,-0.222,119
+26 ene-ago,observado,7dom,prom_mpm2_reg,3.508,0.077,119
+26 ene-ago,observado,7dom,reg,3.687,0.257,119
+26 ene-ago,observado,festivo,media4,6.709,0.679,33
+26 ene-ago,observado,festivo,media4T,6.078,-0.116,33
+26 ene-ago,observado,festivo,mpm1,5.368,-0.48,33
+26 ene-ago,observado,festivo,mpm2,5.542,0.759,33
+26 ene-ago,observado,festivo,mpm2_dow,5.508,0.786,33
+26 ene-ago,observado,festivo,mpm2prod,5.599,0.839,33
+26 ene-ago,observado,festivo,mpm3,4.468,0.877,33
+26 ene-ago,observado,festivo,mpm3_dow,4.513,0.936,33
+26 ene-ago,observado,festivo,mpm3prod,4.478,0.904,33
+26 ene-ago,observado,festivo,mpm4,5.233,0.871,33
+26 ene-ago,observado,festivo,naive7,9.532,5.467,33
+26 ene-ago,observado,festivo,prom_mpm2_reg,5.976,0.647,33
+26 ene-ago,observado,festivo,reg,6.409,0.535,33
+26 ene-ago,observado,fin de año,media4,1.139,1.139,1
+26 ene-ago,observado,fin de año,media4T,1.836,1.836,1
+26 ene-ago,observado,fin de año,mpm1,4.863,4.863,1
+26 ene-ago,observado,fin de año,mpm2,3.13,3.13,1
+26 ene-ago,observado,fin de año,mpm2_dow,3.318,3.318,1
+26 ene-ago,observado,fin de año,mpm2prod,3.084,3.084,1
+26 ene-ago,observado,fin de año,mpm3,2.623,2.623,1
+26 ene-ago,observado,fin de año,mpm3_dow,2.604,2.604,1
+26 ene-ago,observado,fin de año,mpm3prod,2.587,2.587,1
+26 ene-ago,observado,fin de año,mpm4,1.131,1.131,1
+26 ene-ago,observado,fin de año,naive7,1.309,1.309,1
+26 ene-ago,observado,fin de año,prom_mpm2_reg,3.863,3.863,1
+26 ene-ago,observado,fin de año,reg,4.596,4.596,1
+26 ene-ago,observado,semana santa,media4,6.531,-6.531,15
+26 ene-ago,observado,semana santa,media4T,3.231,-3.231,15
+26 ene-ago,observado,semana santa,mpm1,3.935,-3.935,15
+26 ene-ago,observado,semana santa,mpm2,1.77,-1.77,15
+26 ene-ago,observado,semana santa,mpm2_dow,1.802,-1.802,15
+26 ene-ago,observado,semana santa,mpm2prod,1.76,-1.76,15
+26 ene-ago,observado,semana santa,mpm3,1.508,-1.244,15
+26 ene-ago,observado,semana santa,mpm3_dow,1.389,-1.112,15
+26 ene-ago,observado,semana santa,mpm3prod,1.502,-1.244,15
+26 ene-ago,observado,semana santa,mpm4,5.747,-5.747,15
+26 ene-ago,observado,semana santa,naive7,4.488,-3.479,15
+26 ene-ago,observado,semana santa,prom_mpm2_reg,2.093,-2.087,15
+26 ene-ago,observado,semana santa,reg,2.475,-2.403,15
+26 ene-ago,oculto,1lun,media4,4.745,0.096,84
+26 ene-ago,oculto,1lun,media4T,4.685,1.141,84
+26 ene-ago,oculto,1lun,mpm1,5.585,1.717,84
+26 ene-ago,oculto,1lun,mpm2,4.51,1.293,84
+26 ene-ago,oculto,1lun,mpm2_dow,4.583,1.552,84
+26 ene-ago,oculto,1lun,mpm2prod,4.559,1.334,84
+26 ene-ago,oculto,1lun,mpm3,4.445,1.058,84
+26 ene-ago,oculto,1lun,mpm3_dow,4.459,1.406,84
+26 ene-ago,oculto,1lun,mpm3prod,4.438,1.077,84
+26 ene-ago,oculto,1lun,mpm4,4.906,0.734,84
+26 ene-ago,oculto,1lun,naive7,5.919,-0.116,84
+26 ene-ago,oculto,1lun,prom_mpm2_reg,4.58,1.53,84
+26 ene-ago,oculto,1lun,reg,4.69,1.767,84
+26 ene-ago,oculto,2mar-vie,media4,3.727,-1.36,474
+26 ene-ago,oculto,2mar-vie,media4T,3.759,-1.23,474
+26 ene-ago,oculto,2mar-vie,mpm1,3.726,0.455,474
+26 ene-ago,oculto,2mar-vie,mpm2,3.515,-0.341,474
+26 ene-ago,oculto,2mar-vie,mpm2_dow,3.523,-0.379,474
+26 ene-ago,oculto,2mar-vie,mpm2prod,3.551,-0.33,474
+26 ene-ago,oculto,2mar-vie,mpm3,3.615,-0.492,474
+26 ene-ago,oculto,2mar-vie,mpm3_dow,3.661,-0.595,474
+26 ene-ago,oculto,2mar-vie,mpm3prod,3.641,-0.508,474
+26 ene-ago,oculto,2mar-vie,mpm4,3.608,-1.101,474
+26 ene-ago,oculto,2mar-vie,naive7,4.428,-0.393,474
+26 ene-ago,oculto,2mar-vie,prom_mpm2_reg,3.507,-0.51,474
+26 ene-ago,oculto,2mar-vie,reg,3.671,-0.679,474
+26 ene-ago,oculto,6sab,media4,4.01,-1.492,124
+26 ene-ago,oculto,6sab,media4T,3.74,-1.454,124
+26 ene-ago,oculto,6sab,mpm1,4.502,-1.365,124
+26 ene-ago,oculto,6sab,mpm2,3.584,-1.172,124
+26 ene-ago,oculto,6sab,mpm2_dow,3.56,-1.164,124
+26 ene-ago,oculto,6sab,mpm2prod,3.615,-1.178,124
+26 ene-ago,oculto,6sab,mpm3,3.588,-0.922,124
+26 ene-ago,oculto,6sab,mpm3_dow,3.552,-0.857,124
+26 ene-ago,oculto,6sab,mpm3prod,3.623,-0.958,124
+26 ene-ago,oculto,6sab,mpm4,3.812,-1.157,124
+26 ene-ago,oculto,6sab,naive7,4.529,-0.76,124
+26 ene-ago,oculto,6sab,prom_mpm2_reg,3.531,-1.046,124
+26 ene-ago,oculto,6sab,reg,3.642,-0.92,124
+26 ene-ago,oculto,7dom,media4,4.406,-1.012,119
+26 ene-ago,oculto,7dom,media4T,4.095,-0.536,119
+26 ene-ago,oculto,7dom,mpm1,4.085,-2.147,119
+26 ene-ago,oculto,7dom,mpm2,4.142,-0.559,119
+26 ene-ago,oculto,7dom,mpm2_dow,4.131,-0.536,119
+26 ene-ago,oculto,7dom,mpm2prod,4.161,-0.564,119
+26 ene-ago,oculto,7dom,mpm3,3.972,-0.468,119
+26 ene-ago,oculto,7dom,mpm3_dow,3.993,-0.4,119
+26 ene-ago,oculto,7dom,mpm3prod,3.96,-0.505,119
+26 ene-ago,oculto,7dom,mpm4,4.034,-1.111,119
+26 ene-ago,oculto,7dom,naive7,5.405,-0.222,119
+26 ene-ago,oculto,7dom,prom_mpm2_reg,4.072,-0.358,119
+26 ene-ago,oculto,7dom,reg,4.195,-0.158,119
+26 ene-ago,oculto,festivo,media4,6.709,0.679,33
+26 ene-ago,oculto,festivo,media4T,6.705,0.762,33
+26 ene-ago,oculto,festivo,mpm1,5.368,-0.48,33
+26 ene-ago,oculto,festivo,mpm2,6.172,1.646,33
+26 ene-ago,oculto,festivo,mpm2_dow,6.134,1.674,33
+26 ene-ago,oculto,festivo,mpm2prod,6.201,1.692,33
+26 ene-ago,oculto,festivo,mpm3,6.234,1.728,33
+26 ene-ago,oculto,festivo,mpm3_dow,6.267,1.788,33
+26 ene-ago,oculto,festivo,mpm3prod,6.224,1.691,33
+26 ene-ago,oculto,festivo,mpm4,5.233,0.871,33
+26 ene-ago,oculto,festivo,naive7,9.532,5.467,33
+26 ene-ago,oculto,festivo,prom_mpm2_reg,6.599,1.543,33
+26 ene-ago,oculto,festivo,reg,7.025,1.44,33
+26 ene-ago,oculto,fin de año,media4,1.139,1.139,1
+26 ene-ago,oculto,fin de año,media4T,1.276,1.276,1
+26 ene-ago,oculto,fin de año,mpm1,0.256,0.256,1
+26 ene-ago,oculto,fin de año,mpm2,2.564,2.564,1
+26 ene-ago,oculto,fin de año,mpm2_dow,2.75,2.75,1
+26 ene-ago,oculto,fin de año,mpm2prod,2.387,2.387,1
+26 ene-ago,oculto,fin de año,mpm3,3.119,3.119,1
+26 ene-ago,oculto,fin de año,mpm3_dow,3.1,3.1,1
+26 ene-ago,oculto,fin de año,mpm3prod,2.886,2.886,1
+26 ene-ago,oculto,fin de año,mpm4,1.131,1.131,1
+26 ene-ago,oculto,fin de año,naive7,1.309,1.309,1
+26 ene-ago,oculto,fin de año,prom_mpm2_reg,3.296,3.296,1
+26 ene-ago,oculto,fin de año,reg,4.029,4.029,1
+26 ene-ago,oculto,semana santa,media4,6.531,-6.531,15
+26 ene-ago,oculto,semana santa,media4T,4.499,-4.499,15
+26 ene-ago,oculto,semana santa,mpm1,3.852,-3.852,15
+26 ene-ago,oculto,semana santa,mpm2,3.059,-3.059,15
+26 ene-ago,oculto,semana santa,mpm2_dow,3.091,-3.091,15
+26 ene-ago,oculto,semana santa,mpm2prod,3.032,-3.032,15
+26 ene-ago,oculto,semana santa,mpm3,2.786,-2.786,15
+26 ene-ago,oculto,semana santa,mpm3_dow,2.658,-2.658,15
+26 ene-ago,oculto,semana santa,mpm3prod,2.807,-2.807,15
+26 ene-ago,oculto,semana santa,mpm4,5.747,-5.747,15
+26 ene-ago,oculto,semana santa,naive7,4.488,-3.479,15
+26 ene-ago,oculto,semana santa,prom_mpm2_reg,3.416,-3.416,15
+26 ene-ago,oculto,semana santa,reg,3.773,-3.773,15
+26 oct,observado,1lun,media4,5.714,4.866,11
+26 oct,observado,1lun,media4T,1.409,0.002,11
+26 oct,observado,1lun,mpm1,8.638,8.391,11
+26 oct,observado,1lun,mpm2,2.119,1.835,11
+26 oct,observado,1lun,mpm2_dow,1.784,1.413,11
+26 oct,observado,1lun,mpm2prod,2.154,1.864,11
+26 oct,observado,1lun,mpm3,1.87,1.356,11
+26 oct,observado,1lun,mpm3_dow,1.998,1.473,11
+26 oct,observado,1lun,mpm3prod,1.897,1.371,11
+26 oct,observado,1lun,mpm4,9.155,9.063,11
+26 oct,observado,1lun,naive7,7.0,3.745,11
+26 oct,observado,1lun,prom_mpm2_reg,1.303,0.568,11
+26 oct,observado,1lun,reg,1.529,-0.698,11
+26 oct,observado,2mar-vie,media4,5.45,5.081,65
+26 oct,observado,2mar-vie,media4T,3.446,-0.057,65
+26 oct,observado,2mar-vie,mpm1,5.272,4.33,65
+26 oct,observado,2mar-vie,mpm2,3.38,0.97,65
+26 oct,observado,2mar-vie,mpm2_dow,3.324,0.979,65
+26 oct,observado,2mar-vie,mpm2prod,3.38,0.976,65
+26 oct,observado,2mar-vie,mpm3,3.092,0.479,65
+26 oct,observado,2mar-vie,mpm3_dow,3.116,0.363,65
+26 oct,observado,2mar-vie,mpm3prod,3.089,0.467,65
+26 oct,observado,2mar-vie,mpm4,6.455,5.522,65
+26 oct,observado,2mar-vie,naive7,4.861,2.675,65
+26 oct,observado,2mar-vie,prom_mpm2_reg,3.236,0.307,65
+26 oct,observado,2mar-vie,reg,3.662,-0.355,65
+26 oct,observado,6sab,media4,6.405,0.737,18
+26 oct,observado,6sab,media4T,6.033,-0.137,18
+26 oct,observado,6sab,mpm1,6.838,0.418,18
+26 oct,observado,6sab,mpm2,5.01,4.603,18
+26 oct,observado,6sab,mpm2_dow,5.156,4.782,18
+26 oct,observado,6sab,mpm2prod,4.99,4.594,18
+26 oct,observado,6sab,mpm3,4.771,3.874,18
+26 oct,observado,6sab,mpm3_dow,4.806,3.889,18
+26 oct,observado,6sab,mpm3prod,4.78,3.811,18
+26 oct,observado,6sab,mpm4,6.484,2.746,18
+26 oct,observado,6sab,naive7,8.812,-0.084,18
+26 oct,observado,6sab,prom_mpm2_reg,5.372,2.099,18
+26 oct,observado,6sab,reg,6.626,-0.406,18
+26 oct,observado,7dom,media4,8.144,4.637,13
+26 oct,observado,7dom,media4T,3.995,2.444,13
+26 oct,observado,7dom,mpm1,8.906,5.893,13
+26 oct,observado,7dom,mpm2,4.953,4.759,13
+26 oct,observado,7dom,mpm2_dow,5.115,4.963,13
+26 oct,observado,7dom,mpm2prod,4.918,4.71,13
+26 oct,observado,7dom,mpm3,4.983,4.597,13
+26 oct,observado,7dom,mpm3_dow,5.017,4.624,13
+26 oct,observado,7dom,mpm3prod,4.966,4.553,13
+26 oct,observado,7dom,mpm4,9.704,7.422,13
+26 oct,observado,7dom,naive7,7.943,1.364,13
+26 oct,observado,7dom,prom_mpm2_reg,4.178,3.265,13
+26 oct,observado,7dom,reg,4.306,1.771,13
+26 oct,observado,festivo,media4,1.847,-1.158,3
+26 oct,observado,festivo,media4T,2.045,-2.045,3
+26 oct,observado,festivo,mpm1,0.702,-0.013,3
+26 oct,observado,festivo,mpm2,1.064,1.064,3
+26 oct,observado,festivo,mpm2_dow,1.285,1.285,3
+26 oct,observado,festivo,mpm2prod,1.133,1.133,3
+26 oct,observado,festivo,mpm3,0.419,0.419,3
+26 oct,observado,festivo,mpm3_dow,0.402,0.402,3
+26 oct,observado,festivo,mpm3prod,0.449,0.449,3
+26 oct,observado,festivo,mpm4,1.682,1.682,3
+26 oct,observado,festivo,naive7,6.874,4.439,3
+26 oct,observado,festivo,prom_mpm2_reg,0.976,-0.976,3
+26 oct,observado,festivo,reg,3.016,-3.016,3
+26 oct,oculto,1lun,media4,5.714,4.866,11
+26 oct,oculto,1lun,media4T,5.893,5.101,11
+26 oct,oculto,1lun,mpm1,8.587,8.256,11
+26 oct,oculto,1lun,mpm2,7.078,7.023,11
+26 oct,oculto,1lun,mpm2_dow,6.723,6.579,11
+26 oct,oculto,1lun,mpm2prod,7.089,7.035,11
+26 oct,oculto,1lun,mpm3,7.216,7.198,11
+26 oct,oculto,1lun,mpm3_dow,7.35,7.32,11
+26 oct,oculto,1lun,mpm3prod,7.231,7.214,11
+26 oct,oculto,1lun,mpm4,9.155,9.063,11
+26 oct,oculto,1lun,naive7,7.0,3.745,11
+26 oct,oculto,1lun,prom_mpm2_reg,6.291,5.737,11
+26 oct,oculto,1lun,reg,5.503,4.451,11
+26 oct,oculto,2mar-vie,media4,5.45,5.081,65
+26 oct,oculto,2mar-vie,media4T,4.321,2.576,65
+26 oct,oculto,2mar-vie,mpm1,7.448,6.694,65
+26 oct,oculto,2mar-vie,mpm2,5.959,3.695,65
+26 oct,oculto,2mar-vie,mpm2_dow,5.774,3.695,65
+26 oct,oculto,2mar-vie,mpm2prod,5.964,3.707,65
+26 oct,oculto,2mar-vie,mpm3,6.004,3.893,65
+26 oct,oculto,2mar-vie,mpm3_dow,5.871,3.767,65
+26 oct,oculto,2mar-vie,mpm3prod,6.005,3.905,65
+26 oct,oculto,2mar-vie,mpm4,6.455,5.522,65
+26 oct,oculto,2mar-vie,naive7,4.861,2.675,65
+26 oct,oculto,2mar-vie,prom_mpm2_reg,4.968,2.853,65
+26 oct,oculto,2mar-vie,reg,4.155,2.01,65
+26 oct,oculto,6sab,media4,6.405,0.737,18
+26 oct,oculto,6sab,media4T,6.433,-1.022,18
+26 oct,oculto,6sab,mpm1,8.139,2.319,18
+26 oct,oculto,6sab,mpm2,6.041,3.699,18
+26 oct,oculto,6sab,mpm2_dow,6.113,3.876,18
+26 oct,oculto,6sab,mpm2prod,6.038,3.692,18
+26 oct,oculto,6sab,mpm3,6.14,3.693,18
+26 oct,oculto,6sab,mpm3_dow,6.168,3.708,18
+26 oct,oculto,6sab,mpm3prod,6.13,3.649,18
+26 oct,oculto,6sab,mpm4,6.484,2.746,18
+26 oct,oculto,6sab,naive7,8.812,-0.084,18
+26 oct,oculto,6sab,prom_mpm2_reg,5.948,1.117,18
+26 oct,oculto,6sab,reg,6.656,-1.464,18
+26 oct,oculto,7dom,media4,8.144,4.637,13
+26 oct,oculto,7dom,media4T,8.289,5.066,13
+26 oct,oculto,7dom,mpm1,8.906,5.893,13
+26 oct,oculto,7dom,mpm2,9.814,7.453,13
+26 oct,oculto,7dom,mpm2_dow,9.927,7.662,13
+26 oct,oculto,7dom,mpm2prod,9.74,7.371,13
+26 oct,oculto,7dom,mpm3,9.91,7.934,13
+26 oct,oculto,7dom,mpm3_dow,9.944,7.962,13
+26 oct,oculto,7dom,mpm3prod,9.851,7.875,13
+26 oct,oculto,7dom,mpm4,9.704,7.422,13
+26 oct,oculto,7dom,naive7,7.943,1.364,13
+26 oct,oculto,7dom,prom_mpm2_reg,9.047,6.012,13
+26 oct,oculto,7dom,reg,8.281,4.572,13
+26 oct,oculto,festivo,media4,1.847,-1.158,3
+26 oct,oculto,festivo,media4T,0.706,-0.495,3
+26 oct,oculto,festivo,mpm1,0.702,-0.013,3
+26 oct,oculto,festivo,mpm2,2.663,2.663,3
+26 oct,oculto,festivo,mpm2_dow,2.888,2.888,3
+26 oct,oculto,festivo,mpm2prod,2.687,2.687,3
+26 oct,oculto,festivo,mpm3,3.436,3.436,3
+26 oct,oculto,festivo,mpm3_dow,3.419,3.419,3
+26 oct,oculto,festivo,mpm3prod,3.455,3.455,3
+26 oct,oculto,festivo,mpm4,1.682,1.682,3
+26 oct,oculto,festivo,naive7,6.874,4.439,3
+26 oct,oculto,festivo,prom_mpm2_reg,0.693,0.568,3
+26 oct,oculto,festivo,reg,1.527,-1.527,3
+26 sep,observado,1lun,media4,33.965,33.965,16
+26 sep,observado,1lun,media4T,24.542,24.542,16
+26 sep,observado,1lun,mpm1,37.512,37.512,16
+26 sep,observado,1lun,mpm2,10.869,7.292,16
+26 sep,observado,1lun,mpm2_dow,10.878,7.378,16
+26 sep,observado,1lun,mpm2prod,10.872,7.338,16
+26 sep,observado,1lun,mpm3,10.918,7.285,16
+26 sep,observado,1lun,mpm3_dow,10.891,7.612,16
+26 sep,observado,1lun,mpm3prod,10.88,7.332,16
+26 sep,observado,1lun,mpm4,44.048,44.048,16
+26 sep,observado,1lun,naive7,19.542,19.478,16
+26 sep,observado,1lun,prom_mpm2_reg,14.735,14.735,16
+26 sep,observado,1lun,reg,22.178,22.178,16
+26 sep,observado,2mar-vie,media4,26.011,26.011,59
+26 sep,observado,2mar-vie,media4T,21.454,21.114,59
+26 sep,observado,2mar-vie,mpm1,20.878,18.76,59
+26 sep,observado,2mar-vie,mpm2,12.517,7.275,59
+26 sep,observado,2mar-vie,mpm2_dow,12.512,7.385,59
+26 sep,observado,2mar-vie,mpm2prod,12.525,7.291,59
+26 sep,observado,2mar-vie,mpm3,12.589,8.527,59
+26 sep,observado,2mar-vie,mpm3_dow,12.522,8.507,59
+26 sep,observado,2mar-vie,mpm3prod,12.56,8.518,59
+26 sep,observado,2mar-vie,mpm4,35.965,35.965,59
+26 sep,observado,2mar-vie,naive7,12.352,9.392,59
+26 sep,observado,2mar-vie,prom_mpm2_reg,14.149,13.04,59
+26 sep,observado,2mar-vie,reg,19.314,18.804,59
+26 sep,observado,6sab,media4,36.292,36.292,14
+26 sep,observado,6sab,media4T,28.733,28.733,14
+26 sep,observado,6sab,mpm1,21.405,21.405,14
+26 sep,observado,6sab,mpm2,14.54,11.756,14
+26 sep,observado,6sab,mpm2_dow,14.521,11.853,14
+26 sep,observado,6sab,mpm2prod,14.533,11.787,14
+26 sep,observado,6sab,mpm3,14.82,11.79,14
+26 sep,observado,6sab,mpm3_dow,14.807,12.049,14
+26 sep,observado,6sab,mpm3prod,14.858,11.993,14
+26 sep,observado,6sab,mpm4,47.02,47.02,14
+26 sep,observado,6sab,naive7,19.182,19.182,14
+26 sep,observado,6sab,prom_mpm2_reg,18.767,18.708,14
+26 sep,observado,6sab,reg,25.659,25.659,14
+26 sep,observado,7dom,media4,33.108,33.108,15
+26 sep,observado,7dom,media4T,23.226,23.226,15
+26 sep,observado,7dom,mpm1,41.267,41.267,15
+26 sep,observado,7dom,mpm2,11.417,7.687,15
+26 sep,observado,7dom,mpm2_dow,11.354,7.791,15
+26 sep,observado,7dom,mpm2prod,11.382,7.624,15
+26 sep,observado,7dom,mpm3,11.655,8.148,15
+26 sep,observado,7dom,mpm3_dow,11.644,8.409,15
+26 sep,observado,7dom,mpm3prod,11.64,8.11,15
+26 sep,observado,7dom,mpm4,43.023,43.023,15
+26 sep,observado,7dom,naive7,23.708,23.708,15
+26 sep,observado,7dom,prom_mpm2_reg,15.071,14.789,15
+26 sep,observado,7dom,reg,21.891,21.891,15
+26 sep,oculto,1lun,media4,33.965,33.965,16
+26 sep,oculto,1lun,media4T,33.404,33.404,16
+26 sep,oculto,1lun,mpm1,45.132,45.132,16
+26 sep,oculto,1lun,mpm2,14.937,14.937,16
+26 sep,oculto,1lun,mpm2_dow,15.026,15.026,16
+26 sep,oculto,1lun,mpm2prod,14.962,14.962,16
+26 sep,oculto,1lun,mpm3,14.487,14.487,16
+26 sep,oculto,1lun,mpm3_dow,14.836,14.836,16
+26 sep,oculto,1lun,mpm3prod,14.476,14.476,16
+26 sep,oculto,1lun,mpm4,44.048,44.048,16
+26 sep,oculto,1lun,naive7,19.542,19.478,16
+26 sep,oculto,1lun,prom_mpm2_reg,22.764,22.764,16
+26 sep,oculto,1lun,reg,30.591,30.591,16
+26 sep,oculto,2mar-vie,media4,26.011,26.011,59
+26 sep,oculto,2mar-vie,media4T,23.254,23.254,59
+26 sep,oculto,2mar-vie,mpm1,21.812,19.694,59
+26 sep,oculto,2mar-vie,mpm2,11.262,9.149,59
+26 sep,oculto,2mar-vie,mpm2_dow,11.508,9.27,59
+26 sep,oculto,2mar-vie,mpm2prod,11.272,9.173,59
+26 sep,oculto,2mar-vie,mpm3,10.931,8.735,59
+26 sep,oculto,2mar-vie,mpm3_dow,11.143,8.726,59
+26 sep,oculto,2mar-vie,mpm3prod,10.903,8.719,59
+26 sep,oculto,2mar-vie,mpm4,35.965,35.965,59
+26 sep,oculto,2mar-vie,naive7,12.352,9.392,59
+26 sep,oculto,2mar-vie,prom_mpm2_reg,14.954,14.876,59
+26 sep,oculto,2mar-vie,reg,20.677,20.604,59
+26 sep,oculto,6sab,media4,36.292,36.292,14
+26 sep,oculto,6sab,media4T,32.553,32.553,14
+26 sep,oculto,6sab,mpm1,22.368,22.368,14
+26 sep,oculto,6sab,mpm2,16.249,15.058,14
+26 sep,oculto,6sab,mpm2_dow,16.31,15.159,14
+26 sep,oculto,6sab,mpm2prod,16.25,15.063,14
+26 sep,oculto,6sab,mpm3,15.25,14.108,14
+26 sep,oculto,6sab,mpm3_dow,15.427,14.373,14
+26 sep,oculto,6sab,mpm3prod,15.312,14.207,14
+26 sep,oculto,6sab,mpm4,47.02,47.02,14
+26 sep,oculto,6sab,naive7,19.182,19.182,14
+26 sep,oculto,6sab,prom_mpm2_reg,22.261,22.261,14
+26 sep,oculto,6sab,reg,29.464,29.464,14
+26 sep,oculto,7dom,media4,33.108,33.108,15
+26 sep,oculto,7dom,media4T,30.879,30.879,15
+26 sep,oculto,7dom,mpm1,41.267,41.267,15
+26 sep,oculto,7dom,mpm2,14.41,14.392,15
+26 sep,oculto,7dom,mpm2_dow,14.503,14.503,15
+26 sep,oculto,7dom,mpm2prod,14.319,14.293,15
+26 sep,oculto,7dom,mpm3,13.852,13.852,15
+26 sep,oculto,7dom,mpm3_dow,14.127,14.127,15
+26 sep,oculto,7dom,mpm3prod,13.716,13.716,15
+26 sep,oculto,7dom,mpm4,43.023,43.023,15
+26 sep,oculto,7dom,naive7,23.708,23.708,15
+26 sep,oculto,7dom,prom_mpm2_reg,21.773,21.773,15
+26 sep,oculto,7dom,reg,29.154,29.154,15
