@@ -3052,6 +3052,15 @@ class ForecastService:
             ).all()
             demands.extend(demand)
         
+        if not demands:
+            # Sin histórico en esas fechas (p. ej. periodo futuro con lag 0) el DataFrame
+            # queda sin columnas y el error real era un KeyError 'ano' sin sentido para el usuario.
+            raise ValueError(
+                f"No hay demanda histórica entre {start_date.strftime('%Y-%m-%d')} y "
+                f"{end_date.strftime('%Y-%m-%d')} con lag de {lag} año(s). "
+                "Si el periodo es futuro, use un lag de 1 año o más."
+            )
+
         years = [demand.fecha.year for demand in demands]
         years = list(set(years))
 
@@ -3072,6 +3081,12 @@ class ForecastService:
             'mes': demand.month,
             'value': demand.value
         } for demand in monthly_demands if (demand.year, demand.month) in [(demand.fecha.year, demand.fecha.month) for demand in demands]])
+
+        if monthly_demands_df.empty:
+            raise ValueError(
+                "No hay demanda mensual cargada para los años consultados "
+                f"({', '.join(str(y) for y in sorted(years))}); no se puede normalizar el perfil diario."
+            )
 
         # IGUAL que función original - merge
         df = df_demands.merge(monthly_demands_df, on=['ano', 'mes'], how='left')
