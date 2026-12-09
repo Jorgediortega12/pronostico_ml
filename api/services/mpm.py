@@ -1545,11 +1545,12 @@ class MPMExcelGenerator:
             # Total del promedio
             try:
                 if daily_averages and len(daily_averages) > 0:
-                    # Los promedios diarios están en MW; se pasan a GW para que
-                    # toda la fila TOTAL comparta unidad.
-                    total_average = sum(daily_averages) / 1_000
+                    # Los promedios diarios están en la misma unidad que las columnas
+                    # de cada método (watts / 1e6) y la fila TOTAL de los métodos es
+                    # su suma: el total del promedio también es la suma, sin escalar.
+                    total_average = sum(daily_averages)
                     ws.cell(row=total_row, column=7, value=total_average)
-                    print(f"Total promedio: {total_average} GW")
+                    print(f"Total promedio: {total_average}")
                 else:
                     ws.cell(row=total_row, column=7, value="N/D")  # "No Disponible" en español
                     print("No hay datos para calcular el promedio total")

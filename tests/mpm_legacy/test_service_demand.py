@@ -75,3 +75,5 @@ def test_excel_split_does_not_scale_real_days_after_the_limit(monkeypatch):
     # 4 reales hasta el límite x0.5, 6 reales posteriores sin tocar, 20 pronosticados x0.5.
     expected = (4 * 5 + 6 * 10 + 20 * 4)
     assert [c.value for c in total_row[2:6]] == pytest.approx([expected] * 4)
+    # El total del promedio de métodos usa la misma unidad (no queda dividido por 1000).
+    assert total_row[6].value == pytest.approx(expected)
