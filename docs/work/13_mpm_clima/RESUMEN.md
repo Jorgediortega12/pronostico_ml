@@ -40,7 +40,7 @@ MAPE diario, %:
   clima sí aporta en 2022-2025.
 - **Septiembre 2026 no es una validación independiente:** la mejora viene de adaptarse más rápido al cambio de nivel.
 - Hay casos peores que antes: error del total en ene-ago 2026 con corte día 10 (1,2-1,4 % -> 1,7-2,0 %); sep-2026 con
-  corte día 1 (29-31 % -> 33-34 %). En ene-ago 2026 el método 4 tiene menor error del total (1,46 %).
+  corte día 1 (29-31 % -> 32-34 %). En ene-ago 2026 el método 4 tiene menor error del total (1,46 %).
 - **La banda fresco-caluroso no es un intervalo de confianza:** el total real cayó dentro solo ~39 % de las veces.
 - La sensibilidad cambia según el periodo (3-5 %/°C antes de 2021, 6-7 % después). Conviene recalibrar cada año.
 
