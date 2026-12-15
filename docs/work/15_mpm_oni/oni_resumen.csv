@@ -1,0 +1,17 @@
+periodo,modo,metodo,version,mape_diario,sesgo_diario,error_total_mes,sesgo_total_mes,dias_futuros_orden_ok
+2022-2025,climatologia,2,con_oni,3.828,-0.37,1.68,-0.392,100.0
+2022-2025,climatologia,2,sin_oni,3.85,-0.38,1.697,-0.401,100.0
+2022-2025,climatologia,3,con_oni,3.806,-0.336,1.677,-0.366,100.0
+2022-2025,climatologia,3,sin_oni,3.829,-0.35,1.701,-0.379,100.0
+2022-2025,conocida,2,con_oni,2.08,-0.216,0.931,-0.202,100.0
+2022-2025,conocida,2,sin_oni,2.08,-0.228,0.927,-0.212,100.0
+2022-2025,conocida,3,con_oni,2.035,-0.207,0.923,-0.195,100.0
+2022-2025,conocida,3,sin_oni,2.034,-0.222,0.919,-0.208,100.0
+2026 ene-ago,climatologia,2,con_oni,3.747,-0.179,1.812,-0.237,100.0
+2026 ene-ago,climatologia,2,sin_oni,3.747,-0.179,1.807,-0.237,100.0
+2026 ene-ago,climatologia,3,con_oni,3.761,-0.201,1.842,-0.261,100.0
+2026 ene-ago,climatologia,3,sin_oni,3.761,-0.214,1.838,-0.27,100.0
+2026 ene-ago,conocida,2,con_oni,3.074,0.128,1.423,0.018,100.0
+2026 ene-ago,conocida,2,sin_oni,3.077,0.128,1.427,0.018,100.0
+2026 ene-ago,conocida,3,con_oni,2.874,-0.038,1.454,-0.111,100.0
+2026 ene-ago,conocida,3,sin_oni,2.893,-0.05,1.484,-0.119,100.0

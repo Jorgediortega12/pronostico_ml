@@ -59,6 +59,9 @@ Variables opcionales (recomendadas en producción):
 | `ML_ALLOWED_DB_HOSTS=host:puerto,host:puerto` | Solo acepta bases en esos servidores (por ejemplo `gacademic.jmdatalabs.co:5432,localhost:5432`). |
 | `MPM_CLIMATE_MODEL=legacy` | Los métodos 2 y 3 de MPM vuelven al motor anterior. No revierte la limpieza de clima (aplica a los cuatro métodos). |
 | `MPM_OPERATIONAL_NOWCAST=off` (también `0`, `false`, `no`, `apagado`) | Apaga la demanda operativa adelantada de los métodos 2 y 3 (`actualizaciondatos` de la base de la petición). Por defecto activa; si la tabla no existe o falla, se ignora sin error. |
+| `FORECAST_ENSO_POST=off` (también `0`, `false`, `no`) | Apaga el ajuste ENSO posterior (`ajuste_enso`) de los modelos de pronóstico anual 1 y 2 (y 3 si se activa). Por defecto activo. |
+| `FORECAST_ENSO_POST_SARIMAX=on` | Activa el ajuste ENSO posterior también para SARIMAX (id 3). Apagado por defecto: en el backtest 2022-2026 empeora su error (-0,363 pt de MAPE). Con fases en id 3 y el interruptor apagado, `ajuste_enso` es `{"activo": false, "motivo": ...}` y el pronóstico no cambia. |
+| `MPM_PERFORMANCE_CACHE_TTL` | Segundos de caché de `GET /v1/mpm/performance/` (6 h = 21600 por defecto). Los fallos se cachean 10 min. `MPM_PERFORMANCE_BUDGET_SECONDS` (40 por defecto) es el presupuesto de tiempo por petición. |
 
 Los errores de `database_url` no incluyen la URL (trae usuario y contraseña).
 
@@ -88,8 +91,17 @@ Los modelos y el motor de predicción se sincronizaron con `GMR_BackEnd` (rama `
   demanda operativa adelantada (`actualizaciondatos`, `mpm_legacy/operational.py`) en los días sin demanda
   comercial; `MPM_OPERATIONAL_NOWCAST=off` la apaga. El total de los cuatro métodos es demanda observada del mes
   más pronóstico de los días restantes.
+  `GET /v1/mpm/performance/?months=6&cut_day=1` (months 1-12, JWT) reconstruye el pronóstico de los últimos meses con el
+  modelo actual y lo compara con la demanda real: es una reconstrucción optimista (`tipo_validacion`, `avisos`), no los
+  pronósticos entregados en su día. Cifra principal: mediana del error total; los meses afectados por la división de
+  mercado van marcados (`afectado_por_division_mercado`) y se reportan las medias sin ellos. En frío tarda ~3 s por mes
+  (presupuesto de 40 s: si se agota, `meses_pendientes` y una segunda llamada completa el resto). Detalle en
+  `docs/work/16_mpm_rendimiento/RESUMEN.md`.
 - **Forecast**: sensibilidad a IPC por año (`ipc_growth_by_year`) y escenario ENSO mes a mes
-  (`enso_phase_by_month`), correcciones del modelo climático y del modelo anual.
+  (`enso_phase_by_month`), correcciones del modelo climático y del modelo anual. El escenario ENSO se aplica dentro del
+  modelo climático (id 4) y, como ajuste posterior por mes, en RF/XGBoost (ids 1-2; SARIMAX solo con
+  `FORECAST_ENSO_POST_SARIMAX=on`): la respuesta trae `ajuste_enso` con `advertencias` y `validacion` estructuradas. La
+  fase NORMAL es neutra; el total anual puede cambiar. Detalle en `docs/work/17_enso_postproceso/RESUMEN.md`.
 
 No se portó lo que en el original solo existe para la demostración: `LOCAL_DEMO_MODE` y sus datos locales
 y la macro constante de SARIMAX "como la demo".
@@ -98,7 +110,7 @@ Sí se mantienen, para que RF/XGBoost den igual que el original (GMR Atenea), el
 `cap_xgb_sarimax_error`, solo RF/XGBoost y solo meses con dato real) y el valor fijo de feb-2026
 (`KNOWN_MONTH_OVERRIDES`), ambos en `api/services/forecast_adjustments.py`.
 
-**Pendiente (solo camino legacy, `ML_FORECAST_LEGACY=1`; los modelos v2 no usan ENSO):** los modelos RF/XGBoost mensuales usan `api/models/enso.csv` (clasificación anual
+**Pendiente (solo camino legacy, `ML_FORECAST_LEGACY=1`; los modelos v2 no leen `enso.csv`: su escenario ENSO es el postproceso `ajuste_enso`):** los modelos RF/XGBoost mensuales usan `api/models/enso.csv` (clasificación anual
 `-1` La Niña / `0` Neutral / `1` El Niño). Ese archivo no está versionado en `GMR_BackEnd`; sin él el servicio
 usa `0` (Neutral) para todos los años y lo avisa en el log. Copiarlo desde el servidor del original.
 

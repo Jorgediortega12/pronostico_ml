@@ -1,0 +1,948 @@
+diff --git a/api/services/mpm.py b/api/services/mpm.py
+index f345480..0433307 100644
+--- a/api/services/mpm.py
++++ b/api/services/mpm.py
+@@ -27,6 +27,7 @@ from typing import Optional
+ from api.services.calendar_co import holidays_year
+ from api.services.mpm_legacy import (
+     SCENARIO_NAMES, PredictMonthResult, climate_clean, operational, predict_month, weather_norm,
++    oni as oni_module,
+ )
+ from api.services.demand_config_service import DemandConfigService
+ from training.common import data as demand_data
+@@ -608,11 +609,18 @@ class MPMService:
+         """Modelo climático de los métodos 2 y 3; ``None`` si aplica el motor anterior.
+ 
+         ``MPM_CLIMATE_MODEL=legacy`` vuelve al motor anterior. Un artefacto ausente o inválido también.
++        Con ONI activo (``MPM_ONI``, ver ``mpm_legacy.oni``) se carga ``mpm_clima_v2``; si falla, ``v1`` con aviso.
+         """
+         if method_id not in weather_norm.METHOD_CITIES:
+             return None
+         if os.getenv("MPM_CLIMATE_MODEL", "").strip().lower() == "legacy":
+             return None
++        if oni_module.enabled():
++            try:
++                return weather_norm.load_model(weather_norm.ARTIFACT_V2_PATH)
++            except Exception:
++                logger.warning("MPM ONI: artefacto %s ausente o inválido; se usa el modelo sin ONI",
++                               weather_norm.ARTIFACT_V2_PATH, exc_info=True)
+         try:
+             return weather_norm.load_model()
+         except Exception:
+@@ -747,6 +755,10 @@ class MPMService:
+             nowcast = self._operational_nowcast(
+                 db, requested_date, history, targets, holidays | holidays_year(year + 1)
+             )
++            extra = {}
++            if model.oni_gamma.get(search.id):
++                # None (sin dato de ONI) -> el modelo pronostica sin el término, con aviso en el log.
++                extra["oni"] = oni_module.monthly_oni(requested_date, dates[-1])
+             predictions = weather_norm.forecast(
+                 model,
+                 search.id,
+@@ -755,6 +767,7 @@ class MPMService:
+                 temperatures=temperatures,
+                 holidays=holidays | holidays_year(year + 1),
+                 scenario=search.type,
++                **extra,
+             )
+             predictions = [nowcast.get(day, value) for day, value in zip(targets, predictions)]
+             historic = [demand_by_date[day] for day in dates if day in demand_by_date]
+diff --git a/api/services/mpm_legacy/artifacts/mpm_clima_v2.json b/api/services/mpm_legacy/artifacts/mpm_clima_v2.json
+new file mode 100644
+index 0000000..8c4ba4b
+--- /dev/null
++++ b/api/services/mpm_legacy/artifacts/mpm_clima_v2.json
+@@ -0,0 +1,250 @@
++{
++  "version": "mpm_clima_v2",
++  "generated_at": "2026-12-14",
++  "fit_window": [
++    "2021-01-01",
++    "2026-05-03"
++  ],
++  "climatology_years": 8,
++  "offset_years": 15,
++  "unit": "beta en ln(demanda) por grado C, rezagos [t, t-1, t-2]",
++  "design": {
++    "window_days": 42,
++    "half_life_days": 5.0,
++    "grouping": "mixto",
++    "estimator": "media_robusta",
++    "calendar": true,
++    "offset_window_days": 91,
++    "anomaly_days": 30,
++    "anomaly_decay_days": 30.0
++  },
++  "methods": {
++    "2": {
++      "beta": {
++        "bolivar": [
++          0.045129,
++          0.00869,
++          0.007002
++        ]
++      },
++      "calendar": {
++        "pre_holiday": -0.006084,
++        "year_end": 0.008038,
++        "weekday_holiday": 0.00566
++      },
++      "n_days": 1917,
++      "residual_std_log": 0.0194,
++      "oni": {
++        "gamma": 0.006194,
++        "se": 0.003118,
++        "oni_std": 0.829,
++        "n_days": 1917
++      }
++    },
++    "3": {
++      "beta": {
++        "bolivar": [
++          0.030629,
++          0.00678,
++          0.004121
++        ],
++        "cordoba_sucre": [
++          0.015093,
++          0.003984,
++          0.001582
++        ]
++      },
++      "calendar": {
++        "pre_holiday": -0.006666,
++        "year_end": 0.011114,
++        "weekday_holiday": 0.004944
++      },
++      "n_days": 1917,
++      "residual_std_log": 0.01818,
++      "oni": {
++        "gamma": 0.008332,
++        "se": 0.003125,
++        "oni_std": 0.829,
++        "n_days": 1917
++      }
++    }
++  },
++  "climatology": {
++    "bolivar": {
++      "1": {
++        "p50": 27.875,
++        "offset_caluroso": 0.41,
++        "offset_fresco": -0.24,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "2": {
++        "p50": 28.235,
++        "offset_caluroso": 0.41,
++        "offset_fresco": -0.211,
++        "n_dias": 226,
++        "n_meses": 45
++      },
++      "3": {
++        "p50": 28.39,
++        "offset_caluroso": 0.47,
++        "offset_fresco": -0.232,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "4": {
++        "p50": 28.575,
++        "offset_caluroso": 0.516,
++        "offset_fresco": -0.148,
++        "n_dias": 238,
++        "n_meses": 45
++      },
++      "5": {
++        "p50": 28.52,
++        "offset_caluroso": 0.474,
++        "offset_fresco": -0.363,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "6": {
++        "p50": 28.335,
++        "offset_caluroso": 0.479,
++        "offset_fresco": -0.341,
++        "n_dias": 240,
++        "n_meses": 45
++      },
++      "7": {
++        "p50": 28.52,
++        "offset_caluroso": 0.454,
++        "offset_fresco": -0.363,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "8": {
++        "p50": 28.445,
++        "offset_caluroso": 0.454,
++        "offset_fresco": -0.345,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "9": {
++        "p50": 28.2,
++        "offset_caluroso": 0.406,
++        "offset_fresco": -0.278,
++        "n_dias": 240,
++        "n_meses": 45
++      },
++      "10": {
++        "p50": 27.76,
++        "offset_caluroso": 0.322,
++        "offset_fresco": -0.294,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "11": {
++        "p50": 27.765,
++        "offset_caluroso": 0.318,
++        "offset_fresco": -0.29,
++        "n_dias": 240,
++        "n_meses": 45
++      },
++      "12": {
++        "p50": 27.98,
++        "offset_caluroso": 0.254,
++        "offset_fresco": -0.299,
++        "n_dias": 248,
++        "n_meses": 45
++      }
++    },
++    "cordoba_sucre": {
++      "1": {
++        "p50": 28.315,
++        "offset_caluroso": 0.484,
++        "offset_fresco": -0.365,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "2": {
++        "p50": 28.84,
++        "offset_caluroso": 0.609,
++        "offset_fresco": -0.328,
++        "n_dias": 226,
++        "n_meses": 45
++      },
++      "3": {
++        "p50": 28.985,
++        "offset_caluroso": 0.57,
++        "offset_fresco": -0.482,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "4": {
++        "p50": 28.705,
++        "offset_caluroso": 0.652,
++        "offset_fresco": -0.482,
++        "n_dias": 238,
++        "n_meses": 45
++      },
++      "5": {
++        "p50": 28.245,
++        "offset_caluroso": 0.498,
++        "offset_fresco": -0.482,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "6": {
++        "p50": 27.89,
++        "offset_caluroso": 0.487,
++        "offset_fresco": -0.278,
++        "n_dias": 240,
++        "n_meses": 45
++      },
++      "7": {
++        "p50": 28.14,
++        "offset_caluroso": 0.478,
++        "offset_fresco": -0.286,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "8": {
++        "p50": 27.97,
++        "offset_caluroso": 0.411,
++        "offset_fresco": -0.255,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "9": {
++        "p50": 27.71,
++        "offset_caluroso": 0.351,
++        "offset_fresco": -0.227,
++        "n_dias": 240,
++        "n_meses": 45
++      },
++      "10": {
++        "p50": 27.47,
++        "offset_caluroso": 0.248,
++        "offset_fresco": -0.235,
++        "n_dias": 248,
++        "n_meses": 45
++      },
++      "11": {
++        "p50": 27.485,
++        "offset_caluroso": 0.271,
++        "offset_fresco": -0.337,
++        "n_dias": 240,
++        "n_meses": 45
++      },
++      "12": {
++        "p50": 27.93,
++        "offset_caluroso": 0.424,
++        "offset_fresco": -0.349,
++        "n_dias": 248,
++        "n_meses": 45
++      }
++    }
++  },
++  "oni": {
++    "unit": "gamma en ln(demanda) por unidad de ONI del mes; P_d = exp(nivel + ... + gamma*ONI_d)",
++    "source": "NOAA ONI observado (dataset_mensual / oni_index_noaa); futuro con project_oni_future"
++  }
++}
+diff --git a/api/services/mpm_legacy/oni.py b/api/services/mpm_legacy/oni.py
+new file mode 100644
+index 0000000..284514f
+--- /dev/null
++++ b/api/services/mpm_legacy/oni.py
+@@ -0,0 +1,78 @@
++"""Tabla mensual de ONI (El Niño) para el modelo climático MPM de los métodos 2 y 3.
++
++* Observado: ``dataset_mensual.csv`` (``oni_fuente == "observado"``) y el índice NOAA, con el mismo criterio que
++  ``climate_history._oni_table``. Solo cuenta lo ya publicado al corte: el ONI de un mes se conoce a inicios del mes
++  siguiente, así que con corte en el mes ``m`` se usa hasta ``m - 1`` (``PUBLICATION_LAG_MONTHS``).
++* Futuro (y meses sin publicar): ``features.project_oni_future`` desde el último mes observado.
++
++Interruptor de entorno ``MPM_ONI``: ``off`` vuelve al comportamiento sin ONI; ``on`` lo fuerza; sin definir manda
++``DEFAULT_ENABLED``. Cualquier fallo al leer o proyectar el ONI devuelve ``None`` con aviso en el log (nunca lanza).
++"""
++from __future__ import annotations
++
++import logging
++import os
++from datetime import date
++from functools import lru_cache
++
++logger = logging.getLogger(__name__)
++
++#: Valor cuando ``MPM_ONI`` no está definida. Se fija con el backtest (ver docs/work/15_mpm_oni/RESUMEN.md).
++DEFAULT_ENABLED = False
++PUBLICATION_LAG_MONTHS = 1
++Month = tuple[int, int]
++
++
++def enabled() -> bool:
++    value = os.getenv("MPM_ONI", "").strip().lower()
++    if value in ("off", "0", "false", "no"):
++        return False
++    if value in ("on", "1", "true", "yes"):
++        return True
++    return DEFAULT_ENABLED
++
++
++@lru_cache(maxsize=1)
++def observed_months() -> dict[Month, float]:
++    """``{(año, mes): ONI}`` publicado en los archivos del repo (sin proyecciones)."""
++    from training.forecast_climate.build_clean_dataset import load_oni_noaa
++    from api.services.climate_history import reference_datasets
++
++    noaa = load_oni_noaa()
++    result = {(int(r.year), int(r.month)): float(r.oni_actual) for r in noaa.itertuples()}
++    ref = reference_datasets()[0]
++    ref = ref[ref["oni_fuente"] == "observado"].dropna(subset=["oni_actual"])
++    result.update({(int(r.year), int(r.month)): float(r.oni_actual) for r in ref.itertuples()})
++    return result
++
++
++def _shift(month: Month, delta: int) -> Month:
++    index = month[0] * 12 + month[1] - 1 + delta
++    return index // 12, index % 12 + 1
++
++
++def monthly_oni(as_of: date, through: date, observed: dict[Month, float] | None = None) -> dict[Month, float] | None:
++    """ONI por mes hasta el mes de ``through``, con lo conocido al ``as_of``; ``None`` si no se puede construir."""
++    try:
++        import pandas as pd
++        from training.forecast_climate.features import project_oni_future
++
++        known = dict(observed_months() if observed is None else observed)
++        cutoff = _shift((as_of.year, as_of.month), -PUBLICATION_LAG_MONTHS)
++        known = {key: value for key, value in known.items() if key <= cutoff}
++        if not known:
++            logger.warning("MPM ONI: no hay ONI observado hasta %s; se pronostica sin ONI", cutoff)
++            return None
++        last = max(known)
++        steps = (through.year - last[0]) * 12 + through.month - last[1]
++        result = dict(known)
++        if steps > 0:
++            hist = pd.DataFrame(
++                {"year": [k[0] for k in known], "month": [k[1] for k in known], "oni_actual": list(known.values())}
++            )
++            projected = project_oni_future(hist, steps)
++            result.update({(int(r.year), int(r.month)): float(r.oni_proyectado) for r in projected.itertuples()})
++        return result
++    except Exception as exc:
++        logger.warning("MPM ONI: no se pudo construir la tabla de ONI (%s); se pronostica sin ONI", exc)
++        return None
+diff --git a/api/services/mpm_legacy/weather_norm.py b/api/services/mpm_legacy/weather_norm.py
+index 7eef261..380cba8 100644
+--- a/api/services/mpm_legacy/weather_norm.py
++++ b/api/services/mpm_legacy/weather_norm.py
+@@ -27,7 +27,8 @@ observados, incluidos los rezagos que caen en ellos, usan la temperatura real si
+ from __future__ import annotations
+ 
+ import json
+-from dataclasses import dataclass
++import logging
++from dataclasses import dataclass, field
+ from datetime import date, timedelta
+ from math import exp, isfinite, log
+ from pathlib import Path
+@@ -35,7 +36,10 @@ from typing import AbstractSet, Mapping, Sequence
+ 
+ from .day_types import TipoDia, day_type
+ 
++logger = logging.getLogger(__name__)
++
+ ARTIFACT_PATH = Path(__file__).resolve().parent / "artifacts" / "mpm_clima_v1.json"
++ARTIFACT_V2_PATH = ARTIFACT_PATH.with_name("mpm_clima_v2.json")
+ 
+ METHOD_CITIES = {2: ("bolivar",), 3: ("bolivar", "cordoba_sucre")}
+ #: escenario -> campo de la climatología con su offset (soleado no desplaza la temperatura).
+@@ -85,6 +89,8 @@ class ClimateModel:
+     beta: Mapping[int, Mapping[str, tuple[float, ...]]]
+     calendar_effects: Mapping[int, Mapping[str, float]]
+     climatology: Mapping[str, Mapping[int, Mapping[str, float]]]
++    #: ``{método: gamma}`` en log-demanda por unidad de ONI; vacío = sin término ONI (v1).
++    oni_gamma: Mapping[int, float] = field(default_factory=dict)
+ 
+     def offset(self, city: str, month: int, scenario: int) -> float:
+         key = SCENARIO_OFFSET[scenario]
+@@ -94,7 +100,7 @@ class ClimateModel:
+ def model_from_dict(data: Mapping) -> ClimateModel:
+     """Construye y valida el modelo; lanza si el artefacto está incompleto o no es físico."""
+ 
+-    beta, effects = {}, {}
++    beta, effects, gamma = {}, {}, {}
+     for method_id, cities in METHOD_CITIES.items():
+         entry = data["methods"][str(method_id)]
+         beta[method_id] = {city: tuple(float(v) for v in entry["beta"][city]) for city in cities}
+@@ -104,6 +110,11 @@ def model_from_dict(data: Mapping) -> ClimateModel:
+         if sum(series[0] for series in beta[method_id].values()) <= 0:
+             raise ValueError(f"beta del mismo día nulo para el método {method_id}")
+         effects[method_id] = {term: float(entry["calendar"][term]) for term in CALENDAR_TERMS}
++        if "oni" in entry:
++            value = float(entry["oni"]["gamma"])
++            if not isfinite(value):
++                raise ValueError(f"gamma ONI inválido para el método {method_id}")
++            gamma[method_id] = value
+ 
+     climatology = {}
+     for city in {c for cities in METHOD_CITIES.values() for c in cities}:
+@@ -116,7 +127,7 @@ def model_from_dict(data: Mapping) -> ClimateModel:
+             months[month] = row
+         climatology[city] = months
+ 
+-    return ClimateModel(Design(**data["design"]), beta, effects, climatology)
++    return ClimateModel(Design(**data["design"]), beta, effects, climatology, gamma)
+ 
+ 
+ def load_model(path: Path | str = ARTIFACT_PATH) -> ClimateModel:
+@@ -185,6 +196,10 @@ def _group_offsets(neutral: Mapping[date, float], groups: Mapping[date, str]) ->
+     return {group: weighted_median(v, [1.0] * len(v)) for group, v in differences.items()}
+ 
+ 
++def _valid_oni(value) -> bool:
++    return value is not None and isfinite(float(value))
++
++
+ def forecast(
+     model: ClimateModel,
+     method_id: int,
+@@ -194,11 +209,14 @@ def forecast(
+     temperatures: Mapping[str, Mapping[date, float]],
+     holidays: AbstractSet[date],
+     scenario: int,
++    oni: Mapping[tuple[int, int], float] | None = None,
+ ) -> list[float]:
+     """Pronóstico para ``targets`` (mismas unidades que ``observed``).
+ 
+     ``observed`` es la demanda conocida hasta el corte; ``temperatures`` es ``{ciudad: {fecha: °C media}}`` con
+     lo que haya en la base (histórico y, opcionalmente, futuro). Los ``targets`` no pueden estar en ``observed``.
++    ``oni`` es ``{(año, mes): ONI}`` (observado donde se conoce y proyectado después); solo se usa si el modelo
++    trae ``gamma`` para el método.
+     """
+ 
+     if method_id not in METHOD_CITIES:
+@@ -252,7 +270,21 @@ def forecast(
+         return sum(effects[term] for term, active in calendar_flags(day, holidays).items() if active)
+ 
+     ordered = sorted(history)
+-    neutral = {d: log(history[d]) - effective(d) - calendar_term(d) for d in ordered[-design.history_days:]}
++    used = ordered[-design.history_days:]
++    gamma = model.oni_gamma.get(method_id, 0.0)
++    if gamma and oni is not None:
++        needed = {(d.year, d.month) for d in [*used, *targets]}
++        missing = sorted(key for key in needed if not _valid_oni(oni.get(key)))
++        if missing:
++            logger.warning("MPM ONI: faltan %d meses de ONI (%s...); se pronostica sin el término ONI", len(missing), missing[0])
++            gamma = 0.0
++    else:
++        gamma = 0.0
++
++    def oni_term(day: date) -> float:
++        return gamma * float(oni[(day.year, day.month)]) if gamma else 0.0
++
++    neutral = {d: log(history[d]) - effective(d) - calendar_term(d) - oni_term(d) for d in used}
+     groups = {d: day_group(d, holidays) for d in neutral}
+     recent = ordered[-design.window_days:]
+ 
+@@ -279,6 +311,6 @@ def forecast(
+         fallback = level_of(recent)
+ 
+     return [
+-        exp(levels.get(day_group(day, holidays), fallback) + effective(day) + calendar_term(day))
++        exp(levels.get(day_group(day, holidays), fallback) + effective(day) + calendar_term(day) + oni_term(day))
+         for day in targets
+     ]
+diff --git a/tests/mpm_legacy/test_oni.py b/tests/mpm_legacy/test_oni.py
+new file mode 100644
+index 0000000..d2f47f0
+--- /dev/null
++++ b/tests/mpm_legacy/test_oni.py
+@@ -0,0 +1,211 @@
++"""Factor ONI del MPM (métodos 2 y 3): modelo, tabla mensual, interruptor ``MPM_ONI`` y artefacto v2."""
++
++import json
++from datetime import date, timedelta
++from math import log
++
++import pytest
++
++from api.services import mpm as mpm_module
++from api.services.mpm_legacy import oni as oni_module
++from api.services.mpm_legacy import weather_norm as wn
++from .test_service_climate import CONTRACT, _predict, service  # noqa: F401  (fixture)
++from .test_weather_norm import HOLIDAYS, LAST, TARGETS, _history, _temps
++
++GAMMA = 0.01
++
++
++@pytest.fixture(scope="module")
++def v1():
++    return wn.load_model()
++
++
++def _with_gamma(v1, gamma=GAMMA):
++    return wn.ClimateModel(v1.design, v1.beta, v1.calendar_effects, v1.climatology, {2: gamma, 3: gamma})
++
++
++def _oni(until_june=0.0, from_july=0.0):
++    """ONI constante por mes: ``until_june`` hasta junio de 2025 (mes del corte) y ``from_july`` después."""
++    return {(2025, m): (until_june if m <= 6 else from_july) for m in range(1, 13)} | {(2024, m): until_june for m in range(1, 13)}
++
++
++LONG_TARGETS = [LAST + timedelta(days=i) for i in range(1, 31)]  # 11-jun a 10-jul
++
++
++def _run(model, method=2, scenario=1, oni=None, observed=None, targets=TARGETS):
++    return wn.forecast(
++        model, method, targets=targets, observed=observed or _history(),
++        temperatures=_temps(until=LONG_TARGETS[-1]),
++        holidays=HOLIDAYS, scenario=scenario, oni=oni,
++    )
++
++
++def test_v1_artifact_has_no_oni_and_ignores_the_table(v1):
++    assert v1.oni_gamma == {}
++    assert _run(v1, oni=_oni(0.0, 2.0)) == _run(v1)
++
++
++def test_without_table_or_with_zero_gamma_matches_v1(v1):
++    model = _with_gamma(v1)
++    assert _run(model, oni=None) == _run(v1)
++    assert _run(_with_gamma(v1, 0.0), oni=_oni(0.0, 2.0)) == _run(v1)
++
++
++def test_constant_oni_is_absorbed_by_the_level(v1):
++    # Un ONI igual en la historia y en el futuro no cambia nada: el nivel observado ya lo contiene.
++    model = _with_gamma(v1)
++    assert _run(model, oni=_oni(1.5, 1.5)) == pytest.approx(_run(v1), rel=1e-12)
++
++
++@pytest.mark.parametrize("method", [2, 3])
++def test_future_oni_change_scales_by_gamma(v1, method):
++    model = _with_gamma(v1)
++    base = _run(model, method, oni=_oni(0.0, 0.0), targets=LONG_TARGETS)
++    shifted = _run(model, method, oni=_oni(0.0, 1.0), targets=LONG_TARGETS)
++    for day, a, b in zip(LONG_TARGETS, base, shifted):
++        # Junio (historia y objetivos) comparte ONI; solo julio cambia, y el nivel observado no se mueve.
++        assert log(b / a) == pytest.approx(GAMMA if day.month == 7 else 0.0, abs=1e-12)
++
++
++def test_positive_gamma_raises_forecast_when_oni_rises(v1):
++    model = _with_gamma(v1, 0.02)
++    low = _run(model, oni=_oni(0.0, 0.0), targets=LONG_TARGETS)
++    high = _run(model, oni=_oni(0.0, 1.0), targets=LONG_TARGETS)
++    assert all(h >= l for h, l in zip(high, low)) and any(h > l for h, l in zip(high, low))
++
++
++@pytest.mark.parametrize("method", [2, 3])
++@pytest.mark.parametrize("oni_value", [-1.5, 0.0, 2.0])
++def test_scenario_order_holds_with_oni(v1, method, oni_value):
++    model = _with_gamma(v1)
++    hot, sunny, cool = (_run(model, method, s, oni=_oni(0.0, oni_value), targets=LONG_TARGETS) for s in (0, 1, 2))
++    assert all(h > s > c > 0 for h, s, c in zip(hot, sunny, cool))
++
++
++def test_missing_oni_month_degrades_with_warning(v1, caplog):
++    model = _with_gamma(v1)
++    incomplete = {k: v for k, v in _oni(0.0, 1.0).items() if k != (2025, 6)}
++    with caplog.at_level("WARNING", logger=wn.logger.name):
++        result = _run(model, oni=incomplete)
++    assert result == _run(v1)
++    assert "sin el término ONI" in caplog.text
++
++
++def test_non_finite_oni_degrades_to_v1(v1):
++    model = _with_gamma(v1)
++    assert _run(model, oni={**_oni(), (2025, 6): float("nan")}) == _run(v1)
++
++
++def test_model_from_dict_reads_and_validates_gamma():
++    data = json.loads(wn.ARTIFACT_PATH.read_text(encoding="utf-8"))
++    data["methods"]["2"]["oni"] = {"gamma": -0.004}
++    assert wn.model_from_dict(data).oni_gamma == {2: -0.004}
++    data["methods"]["3"]["oni"] = {"gamma": float("nan")}
++    with pytest.raises(ValueError):
++        wn.model_from_dict(data)
++
++
++def test_v1_artifact_file_is_untouched_and_v2_extends_it():
++    v1 = json.loads(wn.ARTIFACT_PATH.read_text(encoding="utf-8"))
++    v2 = json.loads(wn.ARTIFACT_V2_PATH.read_text(encoding="utf-8"))
++    assert "oni" not in v1["methods"]["2"] and v1["version"] == "mpm_clima_v1"
++    assert v2["version"] == "mpm_clima_v2"
++    for method in ("2", "3"):
++        assert {k: v for k, v in v2["methods"][method].items() if k != "oni"} == v1["methods"][method]
++        assert abs(v2["methods"][method]["oni"]["gamma"]) < 0.05
++    assert v2["climatology"] == v1["climatology"] and v2["design"] == v1["design"]
++    assert wn.load_model(wn.ARTIFACT_V2_PATH).oni_gamma.keys() == {2, 3}
++
++
++# --- tabla mensual --------------------------------------------------------------------------------------------------
++
++def test_switch_values(monkeypatch):
++    monkeypatch.delenv("MPM_ONI", raising=False)
++    assert oni_module.enabled() is oni_module.DEFAULT_ENABLED
++    for value, expected in (("off", False), ("OFF", False), ("0", False), ("on", True), (" On ", True)):
++        monkeypatch.setenv("MPM_ONI", value)
++        assert oni_module.enabled() is expected
++
++
++OBSERVED = {(y, m): 0.1 * m - 0.3 * (2025 - y) for y in (2023, 2024, 2025) for m in range(1, 13)} | {(2026, 1): 1.0, (2026, 2): 1.1}
++
++
++def test_table_uses_only_published_months_and_projects_the_rest():
++    table = oni_module.monthly_oni(date(2025, 6, 10), date(2025, 9, 30), OBSERVED)
++    assert table[(2025, 5)] == pytest.approx(0.5)  # publicado (mes anterior al corte)
++    assert table[(2025, 6)] != pytest.approx(0.6)  # junio aún no se conocía: proyectado
++    assert all((2025, m) in table for m in range(5, 10))
++    assert (2025, 10) not in table
++
++
++def test_table_does_not_leak_months_after_the_cut():
++    full = oni_module.monthly_oni(date(2026, 3, 1), date(2026, 3, 31), OBSERVED)
++    assert full[(2026, 2)] == pytest.approx(1.1)
++    early = oni_module.monthly_oni(date(2025, 8, 1), date(2025, 8, 31), OBSERVED)
++    assert early[(2025, 7)] == pytest.approx(0.7) and (2025, 8) in early
++    assert early[(2025, 8)] != pytest.approx(0.8)
++
++
++def test_table_returns_none_without_data_or_on_failure(caplog):
++    with caplog.at_level("WARNING", logger=oni_module.logger.name):
++        assert oni_module.monthly_oni(date(2020, 1, 1), date(2020, 1, 31), OBSERVED) is None
++    assert "sin ONI" in caplog.text
++    with caplog.at_level("WARNING", logger=oni_module.logger.name):
++        assert oni_module.monthly_oni(date(2025, 6, 1), date(2025, 7, 1), {(2025, 1): "x"}) is None
++
++
++def test_real_observed_table_is_available():
++    table = oni_module.monthly_oni(date(2026, 12, 14), date(2026, 12, 31))
++    assert table is not None and (2026, 12) in table and (2015, 12) in table
++    assert table[(2015, 12)] > 2.0  # El Niño 2015-16 (observado)
++
++
++# --- servicio --------------------------------------------------------------------------------------------------------
++
++@pytest.mark.parametrize("method", [2, 3])
++def test_service_switch_off_equals_default_equals_v1(service, monkeypatch, method):
++    monkeypatch.delenv("MPM_ONI", raising=False)
++    default = _predict(service, method)
++    monkeypatch.setenv("MPM_ONI", "off")
++    off = _predict(service, method)
++    assert off["prediction"] == default["prediction"] and set(off) == CONTRACT
++    assert mpm_module.MPMService._climate_model(method).oni_gamma == {}
++
++
++@pytest.mark.parametrize("method", [2, 3])
++def test_service_with_oni_keeps_contract_and_scenario_order(service, monkeypatch, method):
++    monkeypatch.setenv("MPM_ONI", "on")
++    assert mpm_module.MPMService._climate_model(method).oni_gamma
++    results = [_predict(service, method, s) for s in (0, 1, 2)]
++    assert all(set(r) == CONTRACT for r in results)
++    hot, sunny, cool = (r["prediction"] for r in results)
++    assert all(h > s > c for h, s, c in zip(hot, sunny, cool))
++    monkeypatch.setenv("MPM_ONI", "off")
++    base = _predict(service, method, 1)["prediction"]
++    assert max(abs(a / b - 1) for a, b in zip(sunny, base)) < 0.03  # gamma pequeño
++
++
++def test_service_without_oni_data_degrades_without_error(service, monkeypatch, caplog):
++    monkeypatch.setenv("MPM_ONI", "on")
++    monkeypatch.setattr(oni_module, "monthly_oni", lambda *a, **k: None)
++    monkeypatch.setenv("MPM_ONI", "on")
++    on_without_data = _predict(service, 2)["prediction"]
++    monkeypatch.setenv("MPM_ONI", "off")
++    assert on_without_data == _predict(service, 2)["prediction"]
++
++
++def test_service_falls_back_to_v1_if_v2_is_broken(service, monkeypatch, caplog):
++    monkeypatch.setenv("MPM_ONI", "on")
++    monkeypatch.setattr(wn, "ARTIFACT_V2_PATH", wn.ARTIFACT_V2_PATH.with_name("no_existe.json"))
++    with caplog.at_level("WARNING", logger=mpm_module.logger.name):
++        model = mpm_module.MPMService._climate_model(2)
++    assert model is not None and model.oni_gamma == {}
++    assert "sin ONI" in caplog.text
++
++
++@pytest.mark.parametrize("method", [1, 4])
++def test_methods_1_and_4_ignore_oni(service, monkeypatch, method):
++    monkeypatch.setenv("MPM_ONI", "off")
++    off = _predict(service, method)
++    monkeypatch.setenv("MPM_ONI", "on")
++    assert _predict(service, method) == off
+diff --git a/training/mpm_climate/backtest.py b/training/mpm_climate/backtest.py
+index 5de5713..2e9c61b 100644
+--- a/training/mpm_climate/backtest.py
++++ b/training/mpm_climate/backtest.py
+@@ -19,7 +19,7 @@ from pathlib import Path
+ import numpy as np
+ import pandas as pd
+ 
+-from api.services.mpm_legacy import predict_month, weather_norm
++from api.services.mpm_legacy import oni as oni_module, predict_month, weather_norm
+ from api.services.calendar_co import holidays_year
+ from training.mpm_climate import calibrate, data
+ 
+@@ -73,6 +73,14 @@ class Context:
+             )
+         return self._models[year]
+ 
++    def artifact_oni(self, year: int) -> dict:
++        """Artefacto del año con gamma del ONI ajustado solo con datos (y ONI publicado) anteriores a ``year``."""
++        key = ("oni", year)
++        if key not in self._models:
++            observed = {k: v for k, v in oni_module.observed_months().items() if k < (year, 1)}
++            self._models[key] = calibrate.add_oni(self.artifact(year), self.series, self.full, observed)
++        return self._models[key]
++
+     def cases(self, years):
+         for year in years:
+             for month in range(1, 13):
+@@ -92,7 +100,7 @@ def holidays_for(year: int) -> frozenset:
+     return holidays_year(year - 1) | holidays_year(year) | holidays_year(year + 1)
+ 
+ 
+-def new_forecast(ctx, model, method, last, days, mode, scenario, history=None):
++def new_forecast(ctx, model, method, last, days, mode, scenario, history=None, oni=None):
+     targets = [d for d in days if d > last]
+     temps = ctx.clean
+     if mode == "climatologia":
+@@ -100,7 +108,7 @@ def new_forecast(ctx, model, method, last, days, mode, scenario, history=None):
+     history = history or ctx.history(last, model.design.history_days)
+     predicted = weather_norm.forecast(
+         model, method, targets=targets, observed=history, temperatures=temps,
+-        holidays=holidays_for(last.year), scenario=scenario,
++        holidays=holidays_for(last.year), scenario=scenario, oni=oni,
+     )
+     return dict(zip(targets, predicted))
+ 
+@@ -169,6 +177,34 @@ def compare(ctx, design: dict) -> pd.DataFrame:
+     return pd.DataFrame(rows)
+ 
+ 
++ONI_CUTS = (1, 10, 15)
++
++
++def compare_oni(ctx, design: dict) -> pd.DataFrame:
++    """Sin ONI contra con ONI (solo métodos 2 y 3), 2022-2025 y 2026 ene-ago, cortes día 1/10/15."""
++    rows = []
++    observed = oni_module.observed_months()
++    for year, month, cut, last, days, actual in ctx.cases(SELECTION_YEARS + (2026,)):
++        if cut not in ONI_CUTS or (year == 2026 and month > 8):
++            continue
++        base = weather_norm.model_from_dict({**ctx.artifact(year), "design": design})
++        with_oni = weather_norm.model_from_dict({**ctx.artifact_oni(year), "design": design})
++        table = oni_module.monthly_oni(last, days[-1], observed)
++        for mode in MODES:
++            for method in (2, 3):
++                for version, model, oni in (("sin_oni", base, None), ("con_oni", with_oni, table)):
++                    by_scenario = {s: new_forecast(ctx, model, method, last, days, mode, s, oni=oni) for s in (0, 1, 2)}
++                    rows.append({
++                        "periodo": period_of(year, month), "anio": year, "mes": month, "corte": cut,
++                        "version": version, "metodo": method, "modo": mode,
++                        **score(ctx, by_scenario[1], last, days, actual),
++                        "dias_futuros_orden_ok": 100 * float(np.mean([
++                            by_scenario[0][d] > by_scenario[1][d] > by_scenario[2][d] for d in by_scenario[1]
++                        ])),
++                    })
++    return pd.DataFrame(rows)
++
++
+ def summarize(results: pd.DataFrame, keys) -> pd.DataFrame:
+     metrics = ["mape_diario", "sesgo_diario", "error_total_mes", "sesgo_total_mes", "dif_caluroso_fresco",
+                "dias_futuros_orden_ok"]
+@@ -253,6 +289,7 @@ def main() -> None:
+     parser.add_argument("--database-url")
+     parser.add_argument("--grid", action="store_true")
+     parser.add_argument("--grid-anomaly", action="store_true")
++    parser.add_argument("--oni", action="store_true", help="compara sin ONI contra con ONI (métodos 2 y 3)")
+     parser.add_argument("--out", default=str(OUTPUT_DIR))
+     args = parser.parse_args()
+     out = Path(args.out)
+@@ -265,6 +302,18 @@ def main() -> None:
+         print(table.head(15).to_string(index=False))
+         return
+ 
++    if args.oni:
++        results = compare_oni(ctx, calibrate.DESIGN)
++        results.round(4).to_csv(out / "oni_resultados_backtest.csv", index=False)
++        metrics = ["mape_diario", "sesgo_diario", "error_total_mes", "sesgo_total_mes", "dias_futuros_orden_ok"]
++        for keys, name in ((["periodo", "modo", "metodo", "version"], "oni_resumen"),
++                           (["periodo", "modo", "corte", "metodo", "version"], "oni_resumen_por_corte"),
++                           (["anio", "modo", "version"], "oni_resumen_por_anio")):
++            table = results.groupby(keys, sort=False)[metrics].mean().round(3).reset_index().sort_values(keys)
++            table.to_csv(out / f"{name}.csv", index=False)
++        print(table.to_string(index=False) if False else pd.read_csv(out / "oni_resumen.csv").to_string(index=False))
++        return
++
+     if args.grid_anomaly:
+         table = anomaly_grid(ctx)
+         table.to_csv(out / "grid_anomalia_2022_2025.csv", index=False)
+diff --git a/training/mpm_climate/calibrate.py b/training/mpm_climate/calibrate.py
+index 0410fe9..dfa6fc5 100644
+--- a/training/mpm_climate/calibrate.py
++++ b/training/mpm_climate/calibrate.py
+@@ -28,7 +28,7 @@ import pandas as pd
+ from scipy.optimize import lsq_linear
+ 
+ from api.services.calendar_co import holidays_year
+-from api.services.mpm_legacy import weather_norm
++from api.services.mpm_legacy import oni as oni_module, weather_norm
+ from training.mpm_climate import data
+ 
+ FIT_START = "2021-01-01"
+@@ -95,6 +95,47 @@ def fit_method(panel: pd.DataFrame, cities: tuple[str, ...]) -> dict:
+     }
+ 
+ 
++def fit_oni(panel: pd.DataFrame, cities: tuple[str, ...], entry: dict, oni: dict) -> dict | None:
++    """Coeficiente ``gamma`` del ONI (log-demanda por unidad) con ``beta`` y calendario ya fijados.
++
++    Los efectos mes-año de ``fit_method`` absorben cualquier variable mensual, así que aquí se sustituyen por
++    efectos de año calendario y de mes del año: ``ln(demanda) - X beta ~ día de semana + víspera + fin de año +
++    año + mes + ONI``. Error estándar con conglomerados por mes-año. ``None`` si no hay datos suficientes.
++    """
++    names = [f"{city}_{lag}" for city in cities for lag in range(weather_norm.LAGS)]
++    beta = np.array([b for city in cities for b in entry["beta"][city]], float)
++    sample = panel.dropna(subset=names).copy()
++    sample["oni"] = [oni.get((d.year, d.month), np.nan) for d in sample.index]
++    sample = sample.dropna(subset=["oni"])
++    if len(sample) < 365 or sample.oni.std() < 1e-6:
++        return None
++    y = np.log(sample.total.to_numpy(float)) - sample[names].to_numpy(float) @ beta
++    pieces = [
++        pd.get_dummies(sample.dow, prefix="d").astype(float).drop(columns="d_0"),
++        sample[["pre_holiday", "year_end"]],
++        pd.get_dummies(sample.index.year, prefix="y", drop_first=True).astype(float).set_axis(sample.index),
++        pd.get_dummies(sample.index.month, prefix="m", drop_first=True).astype(float).set_axis(sample.index),
++        sample[["oni"]],
++    ]
++    design = pd.concat([pd.Series(1.0, index=sample.index, name="const"), *pieces], axis=1)
++    Z = design.to_numpy(float)
++    coef, *_ = np.linalg.lstsq(Z, y, rcond=None)
++    resid = y - Z @ coef
++    bread = np.linalg.pinv(Z.T @ Z)
++    meat = np.zeros((Z.shape[1], Z.shape[1]))
++    for _, rows in pd.Series(np.arange(len(sample))).groupby(sample.index.strftime("%Y-%m")):
++        score = Z[rows.to_numpy()].T @ resid[rows.to_numpy()]
++        meat += np.outer(score, score)
++    cov = bread @ meat @ bread
++    index = list(design.columns).index("oni")
++    return {
++        "gamma": round(float(coef[index]), 6),
++        "se": round(float(np.sqrt(cov[index, index])), 6),
++        "oni_std": round(float(sample.oni.std()), 3),
++        "n_days": int(len(sample)),
++    }
++
++
+ def _last_years(series: pd.Series, end, years: int) -> pd.Series:
+     last = pd.Timestamp(end)
+     return series.loc[last - pd.DateOffset(years=years) + pd.Timedelta(days=1):last]
+@@ -145,12 +186,32 @@ def build_artifact(demand: pd.Series, temps: dict, fit_start, end, design: dict
+     }
+ 
+ 
++def add_oni(artifact: dict, demand: pd.Series, temps: dict, oni: dict) -> dict:
++    """Copia de ``artifact`` (v1) con ``gamma`` del ONI por método; beta, calendario y climatología no cambian."""
++    start, end = artifact["fit_window"]
++    panel = build_panel(demand, temps, start, end)
++    result = json.loads(json.dumps(artifact))
++    result["version"] = "mpm_clima_v2"
++    result["generated_at"] = datetime.now().strftime("%Y-%m-%d")
++    result["oni"] = {
++        "unit": "gamma en ln(demanda) por unidad de ONI del mes; P_d = exp(nivel + ... + gamma*ONI_d)",
++        "source": "NOAA ONI observado (dataset_mensual / oni_index_noaa); futuro con project_oni_future",
++    }
++    for method, cities in weather_norm.METHOD_CITIES.items():
++        fitted = fit_oni(panel, cities, result["methods"][str(method)], oni)
++        if fitted is not None:
++            result["methods"][str(method)]["oni"] = fitted
++    return result
++
++
+ def main() -> None:
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--database-url")
+     parser.add_argument("--fit-start", default=FIT_START)
+     parser.add_argument("--end", type=date.fromisoformat, help="por defecto, el último día con demanda")
+-    parser.add_argument("--out", default=str(weather_norm.ARTIFACT_PATH))
++    parser.add_argument("--out")
++    parser.add_argument("--oni", action="store_true",
++                        help="escribe mpm_clima_v2.json = v1 + gamma del ONI (no toca v1)")
+     args = parser.parse_args()
+ 
+     demand_engine, climate_engine = data.engines(args.database_url)
+@@ -159,7 +220,15 @@ def main() -> None:
+     # Último día con demanda y clima completo en todas las ciudades.
+     end = args.end or min(demand.index.max().date(), *(max(d for d in v if d <= demand.index.max().date())
+                                                       for v in temps.values()))
+-    artifact = build_artifact(demand, temps, args.fit_start, end)
++    if args.oni:
++        base = json.loads(weather_norm.ARTIFACT_PATH.read_text(encoding="utf-8"))
++        artifact = add_oni(base, demand, temps, oni_module.observed_months())
++        args.out = args.out or str(weather_norm.ARTIFACT_V2_PATH)
++        for method, entry in artifact["methods"].items():
++            print(f"método {method}: ONI {entry.get('oni')}")
++    else:
++        artifact = build_artifact(demand, temps, args.fit_start, end)
++        args.out = args.out or str(weather_norm.ARTIFACT_PATH)
+     weather_norm.model_from_dict(artifact)  # no escribir un artefacto que la API rechazaría
+     Path(args.out).write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
+     for method, entry in artifact["methods"].items():

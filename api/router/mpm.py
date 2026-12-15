@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from ..config.database import get_db
 from ..services.mpm import MPMService
+from ..services.mpm_performance import DEFAULT_MONTHS, MAX_CUT_DAY, MAX_MONTHS, MPMPerformanceService
 from ..services.log_service import log_error
 from ..services.auth_service import get_current_user
 from ..config.schemas import MPMPredictSchema
@@ -69,3 +70,21 @@ def predict_excel(search: MPMPredictSchema, db: Session = Depends(get_db), servi
     except Exception as e:
         log_error(db=db, action="predict_excel_mpm", user_id=current_user, error=e)
         raise HTTPException(status_code=422, detail=f"Exception on predict_excel: {str(e)}")
+
+@router.get("/performance/")
+def get_performance(
+    months: int = Query(DEFAULT_MONTHS, ge=1, le=MAX_MONTHS),
+    cut_day: int = Query(1, ge=1, le=MAX_CUT_DAY),
+    db: Session = Depends(get_db),
+    service: MPMPerformanceService = Depends(),
+    current_user: str = Depends(get_current_user),
+):
+    """Rendimiento histórico reconstruido con el modelo actual (no son los pronósticos guardados en su día)."""
+    try:
+        return service.get_performance(db=db, months=months, cut_day=cut_day)
+    except HTTPException as e:
+        log_error(db=db, action="get_performance_mpm", user_id=current_user, error=e)
+        raise e
+    except Exception as e:
+        log_error(db=db, action="get_performance_mpm", user_id=current_user, error=e)
+        raise HTTPException(status_code=422, detail=f"Exception on get_performance: {str(e)}")

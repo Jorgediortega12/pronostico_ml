@@ -41,6 +41,7 @@ import os
 from ..other_models.demand import MonthlyDemand, Demand, YearlyDemand, TypeYear
 from api.services import sarimax_macro_constante
 from api.services import forecast_level
+from api.services import forecast_enso
 from api.services.demand_config_service import DemandConfigService, adjust_period_value
 from api.services.forecast_adjustments import (
     apply_ipc_adjustment,
@@ -2432,6 +2433,27 @@ class ForecastService:
                 # por el código posterior (monthly_predictions_df, etc.).
                 monthly_predictions = monthly_predictions[['fecha', 'prediccion']]
 
+            # Postproceso ENSO (ids 1-3; el id 4 ya aplica `enso_phase_by_month` dentro del modelo, aplicarlo otra
+            # vez sería doble conteo): factor relativo por mes con fase elegida, sin renormalizar el total anual,
+            # con tope por mes. Va antes de topes/overrides, así `prediccion_cruda` ya lo incluye (igual que IPC).
+            # Nunca rompe el pronóstico: ante un fallo se deja la predicción intacta y se informa en `ajuste_enso`.
+            ajuste_enso = None
+            _enso_req = getattr(search, 'enso_phase_by_month', None)
+            if search.id in forecast_enso.ENSO_POST_CANDIDATE_IDS and _enso_req:
+                try:
+                    _enso_hist = None
+                    if forecast_enso.enso_post_skip_reason(search.id) is None:
+                        _enso_serie = (hist if use_v2 else load_clean_history_session(db, division)).serie
+                        _enso_hist = forecast_enso.build_enso_hist(
+                            _enso_serie, cutoff_year=cutoff_year, atypical_years=atypical_years)
+                    monthly_predictions, years, growth, ajuste_enso = forecast_enso.apply_enso_adjustment(
+                        monthly_predictions, search.id, _enso_req, _enso_hist,
+                        years=years, years_to_predict=years_to_predict, adjust_from=v2_start_m,
+                    )
+                except Exception as enso_error:
+                    logger.warning("[enso_post] no se aplicó el ajuste ENSO (id=%s): %s", search.id, enso_error)
+                    ajuste_enso = {"activo": False, "motivo": f"error: {enso_error}"}
+
             # El override manual de meses con anomalía documentada (KNOWN_MONTH_OVERRIDES) se aplica más
             # abajo, después de traer los valores reales, para poder verificar que el mes pertenece a la
             # misma serie (ver apply_known_month_overrides).
@@ -2683,6 +2705,7 @@ class ForecastService:
                 "division_mercado": {**division.as_dict(), "num_meses_post_division": n_post},
                 "modelo": {**model_info, "anios_completados_con_pronostico": v2_estimated_years},
                 **({"ajuste_nivel": ajuste_nivel} if ajuste_nivel is not None else {}),
+                **({"ajuste_enso": ajuste_enso} if ajuste_enso is not None else {}),
                 "demand_values_for_table": demand_values_for_table,
                 "date_values_for_table": date_values_for_table,
             }
