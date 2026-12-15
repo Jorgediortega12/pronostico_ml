@@ -42,6 +42,7 @@ from ..other_models.demand import MonthlyDemand, Demand, YearlyDemand, TypeYear
 from api.services import sarimax_macro_constante
 from api.services import forecast_level
 from api.services import forecast_enso
+from api.services import forecast_nivel_ventana
 from api.services.demand_config_service import DemandConfigService, adjust_period_value
 from api.services.forecast_adjustments import (
     apply_ipc_adjustment,
@@ -2600,6 +2601,31 @@ class ForecastService:
             # el mes tiene real en esta base y coincide con el valor documentado (misma serie/empresa).
             result_df = apply_known_month_overrides(result_df, require_matching_real=True)
 
+            # Correccion de nivel dentro de la ventana (solo id 4, CLIMA_NIVEL_VENTANA=off la apaga): si los meses
+            # con real de la propia ventana muestran un quiebre claro de nivel, se corrigen los meses desde el
+            # quiebre (observados y futuros amortiguados). `prediccion_cruda` NO se toca. Nunca rompe el pronóstico.
+            ajuste_nivel_ventana = None
+            if forecast_nivel_ventana.enabled(search.id):
+                try:
+                    _nv_factor, ajuste_nivel_ventana = forecast_nivel_ventana.compute(result_df, factor_division)
+                    if ajuste_nivel_ventana.get("activo"):
+                        # Todo en locales y una sola asignacion final: un fallo no deja estado a medias.
+                        _nv_old = result_df['prediccion'].astype(float)
+                        _nv_new = _nv_old * _nv_factor
+                        _nv_delta = (_nv_new - _nv_old).groupby(result_df['fecha'].dt.year).sum()
+                        _nv_years = dict(years)
+                        for _y in years_to_predict:
+                            if _y in _nv_years and _y in _nv_delta.index:
+                                _nv_years[_y] = int(round(_nv_years[_y] + float(_nv_delta[_y])))
+                        _yl = sorted(_nv_years.keys())
+                        _nv_growth = {_yl[i]: (_nv_years[_yl[i]] - _nv_years[_yl[i - 1]]) / _nv_years[_yl[i - 1]]
+                                      for i in range(1, len(_yl)) if _nv_years[_yl[i - 1]]}
+                        result_df['prediccion'], years, growth = _nv_new, _nv_years, _nv_growth
+                except Exception as nv_error:
+                    logger.warning("[nivel_ventana] correccion omitida (id=%s): %s", search.id, nv_error)
+                    ajuste_nivel_ventana = {"activo": False, "mes_quiebre": None, "factor": None,
+                                            "motivo": f"error: {nv_error}", "aviso": None}
+
             # RF (id=1) y XGBoost (id=2): tope de |error| mensual. Solo en meses con real donde pronóstico y
             # real están en la misma escala: los pre-división (ambos en mercado completo) y, si el factor de
             # división es 1.0, también los post-división (la escala no cambia y el error del front es
@@ -2739,6 +2765,8 @@ class ForecastService:
                 "modelo": {**model_info, "anios_completados_con_pronostico": v2_estimated_years},
                 **({"ajuste_nivel": ajuste_nivel} if ajuste_nivel is not None else {}),
                 **({"ajuste_enso": forecast_enso.json_safe(ajuste_enso)} if ajuste_enso is not None else {}),
+                **({"ajuste_nivel_ventana": forecast_enso.json_safe(ajuste_nivel_ventana)}
+                   if ajuste_nivel_ventana is not None else {}),
                 "demand_values_for_table": demand_values_for_table,
                 "date_values_for_table": date_values_for_table,
             }
