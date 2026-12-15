@@ -269,6 +269,27 @@ def _meta(model_id: int) -> dict:
     }
 
 
+def json_safe(value):
+    """Copia recursiva de ``value`` apta para ``json.dumps(allow_nan=False)``: NaN/inf -> ``None``, numpy -> nativo,
+    ``Period``/``Timestamp`` -> texto. Red de seguridad para ``ajuste_enso`` (``ValueError: Out of range float values``)."""
+    if value is None or isinstance(value, (bool, np.bool_, str)):
+        return None if value is None else (bool(value) if isinstance(value, np.bool_) else value)
+    if isinstance(value, dict):
+        return {str(k): json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, np.ndarray):
+        return [json_safe(v) for v in value.tolist()]
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        f = float(value)
+        return f if np.isfinite(f) else None
+    if isinstance(value, (pd.Period, pd.Timestamp)):
+        return str(value)
+    return str(value)
+
+
 def plan_enso_adjustment(
     monthly_predictions: pd.DataFrame,
     model_id: int,

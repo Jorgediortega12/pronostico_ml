@@ -507,3 +507,19 @@ def test_servicio_enso_mes_sin_real_igual_que_antes(session_factory):
     f = r["ajuste_enso"]["meses"][0]["factor"]
     assert r["monthly_predictions"]["valores_pronostico"][6] == pytest.approx(
         base["monthly_predictions"]["valores_pronostico"][6] * f, rel=1e-5)
+
+
+def test_json_safe_ajuste_enso_con_nan_inf():
+    info = {"activo": True, "meses": [{"mes": pd.Period("2027-03", "M"), "valor_antes": float("nan"),
+                                       "valor_despues": np.float64("inf"), "factor": np.float64(1.01),
+                                       "n": np.int64(3), "ok": np.bool_(True), "delta_temp_c": None}],
+            "total_anual": {"2027": {"delta_pct": float("-inf")}}, "x": (1.0, float("nan"))}
+    out = fe.json_safe(info)
+    m = out["meses"][0]
+    assert m["valor_antes"] is None and m["valor_despues"] is None and m["delta_temp_c"] is None
+    assert m["mes"] == "2027-03" and m["factor"] == 1.01 and m["n"] == 3 and m["ok"] is True
+    assert out["total_anual"]["2027"]["delta_pct"] is None and out["x"] == [1.0, None]
+    json.dumps({"ajuste_enso": out}, allow_nan=False)
+    # un info real sin valores raros queda igual
+    _, _, _, real = _apply(_monthly(), {"2027-03": "NIÑO"})
+    assert fe.json_safe(real) == json.loads(json.dumps(real))

@@ -2738,7 +2738,7 @@ class ForecastService:
                 "division_mercado": {**division.as_dict(), "num_meses_post_division": n_post},
                 "modelo": {**model_info, "anios_completados_con_pronostico": v2_estimated_years},
                 **({"ajuste_nivel": ajuste_nivel} if ajuste_nivel is not None else {}),
-                **({"ajuste_enso": ajuste_enso} if ajuste_enso is not None else {}),
+                **({"ajuste_enso": forecast_enso.json_safe(ajuste_enso)} if ajuste_enso is not None else {}),
                 "demand_values_for_table": demand_values_for_table,
                 "date_values_for_table": date_values_for_table,
             }
