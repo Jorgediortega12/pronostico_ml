@@ -2609,15 +2609,18 @@ class ForecastService:
                 try:
                     _nv_factor, ajuste_nivel_ventana = forecast_nivel_ventana.compute(result_df, factor_division)
                     if ajuste_nivel_ventana.get("activo"):
-                        _nv_old = result_df['prediccion'].astype(float).copy()
-                        result_df['prediccion'] = _nv_old * _nv_factor
-                        _nv_delta = (result_df['prediccion'] - _nv_old).groupby(result_df['fecha'].dt.year).sum()
+                        # Todo en locales y una sola asignacion final: un fallo no deja estado a medias.
+                        _nv_old = result_df['prediccion'].astype(float)
+                        _nv_new = _nv_old * _nv_factor
+                        _nv_delta = (_nv_new - _nv_old).groupby(result_df['fecha'].dt.year).sum()
+                        _nv_years = dict(years)
                         for _y in years_to_predict:
-                            if _y in years and _y in _nv_delta.index:
-                                years[_y] = int(round(years[_y] + float(_nv_delta[_y])))
-                        _yl = sorted(years.keys())
-                        growth = {_yl[i]: (years[_yl[i]] - years[_yl[i - 1]]) / years[_yl[i - 1]]
-                                  for i in range(1, len(_yl)) if years[_yl[i - 1]]}
+                            if _y in _nv_years and _y in _nv_delta.index:
+                                _nv_years[_y] = int(round(_nv_years[_y] + float(_nv_delta[_y])))
+                        _yl = sorted(_nv_years.keys())
+                        _nv_growth = {_yl[i]: (_nv_years[_yl[i]] - _nv_years[_yl[i - 1]]) / _nv_years[_yl[i - 1]]
+                                      for i in range(1, len(_yl)) if _nv_years[_yl[i - 1]]}
+                        result_df['prediccion'], years, growth = _nv_new, _nv_years, _nv_growth
                 except Exception as nv_error:
                     logger.warning("[nivel_ventana] correccion omitida (id=%s): %s", search.id, nv_error)
                     ajuste_nivel_ventana = {"activo": False, "mes_quiebre": None, "factor": None,

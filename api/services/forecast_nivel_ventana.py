@@ -17,6 +17,11 @@ Este modulo es un post-proceso por peticion que usa los meses con demanda real D
    a los meses desde el quiebre hasta el ultimo real (re-anclaje) y, en los meses futuros, amortiguado por
    horizonte ``exp(c * 0.5 ** ((h - 1) / HL_H))``.
 
+Coherencia de la division: si en los meses post-division con real la mediana de real/(pred*factor_division) se
+aleja de 1 mas de ``DIV_TOL`` (descuadre del % configurado), no se ajusta y se informa en ``aviso_division``.
+Ultimo real: si el ultimo mes con real esta excluido (override/COVID), ``last_obs`` es el mes observado anterior
+(efecto minimo, aceptado). Sin meses reales (p. ej. 2027) el campo sale con ``activo=false`` (aceptado).
+
 Funciones puras (sin I/O). ``compute`` nunca modifica ``result_df``. El llamador escala ``prediccion`` (no la cruda).
 """
 from __future__ import annotations
@@ -35,6 +40,7 @@ MIN_SIDE = 3
 MIN_DIFF = 0.03          # |nivel_post - nivel_pre| minimo (log, ~3 %)
 MIN_SSE_GAIN = 0.50      # reduccion relativa minima del SSE frente a un solo nivel
 CAP = float(np.log(1.12))  # |ajuste| maximo (+-12 %)
+DIV_TOL = 0.15           # tolerancia de coherencia de la division: mediana real/(pred*f) post-division en [0,85; 1,15]
 HL_H = 6.0               # semivida (meses) del factor en meses futuros
 _OFF = ("off", "0", "false", "no", "apagado")
 
@@ -92,18 +98,34 @@ def compute(result_df: pd.DataFrame, factor_division: float = 1.0) -> tuple[pd.S
     ovr = result_df["override_aplicado"].fillna(False).astype(bool).to_numpy() if "override_aplicado" in result_df \
         else np.zeros(len(result_df), bool)
     f_div = float(factor_division)
+    post_idx = np.flatnonzero(post)
+    div_extra = {"factor_division": f_div,
+                 "primer_mes_post_division": f"{fechas[post_idx].min():%Y-%m}" if len(post_idx) else None}
 
     excl = _excluded(fechas, covid_exclusions())
     pred_front = np.where(post, pred * f_div, pred)
     ok = np.isfinite(real) & (real > 0) & np.isfinite(pred_front) & (pred_front > 0) & ~ovr & ~excl
     if int(ok.sum()) < MIN_OBS:
         return one, _info(False, f"menos de {MIN_OBS} meses con demanda real utilizables en la ventana "
-                                 f"({int(ok.sum())}); sin ajuste", meses_observados=int(ok.sum()))
+                                 f"({int(ok.sum())}); sin ajuste", meses_observados=int(ok.sum()), **div_extra)
+    # Coherencia de la configuracion de division: en meses post-division observados, real/(pred*factor_division)
+    # debe rondar 1 (mediana dentro de +-DIV_TOL). Si no, el % de division configurado probablemente no corresponde
+    # a los datos (p. ej. ~0,69 con factor 1, o ~1,43 con 0,7): el escalon de escala se confundiria con un quiebre.
+    post_ok = ok & post
+    if post_ok.any():
+        q = float(np.median(real[post_ok] / pred_front[post_ok]))
+        if abs(q - 1.0) > DIV_TOL:
+            aviso_div = (f"Posible descuadre de la configuracion de division de mercado: en los meses posteriores a la "
+                         f"division el real es {q:.2f} veces el pronostico (escala del front) con factor_division="
+                         f"{f_div:g}; se esperaba ~1. Revise el porcentaje de division. No se aplico el ajuste de nivel.")
+            return one, _info(False, "descuadre de la configuracion de division; sin ajuste",
+                              meses_observados=int(ok.sum()), cociente_post_division=q, aviso_division=aviso_div,
+                              **div_extra)
     r = pd.Series(np.log(real[ok] / pred_front[ok]), index=fechas[ok]).sort_index()
     br = detect_break(r)
     if br is None:
-        return one, _info(False, "sin quiebre de nivel evaluable", meses_observados=int(ok.sum()))
-    base = {"meses_observados": int(ok.sum()), "nivel_pre_pct": (np.exp(br["mu_pre"]) - 1) * 100,
+        return one, _info(False, "sin quiebre de nivel evaluable", meses_observados=int(ok.sum()), **div_extra)
+    base = {**div_extra, "meses_observados": int(ok.sum()), "nivel_pre_pct": (np.exp(br["mu_pre"]) - 1) * 100,
             "nivel_post_pct": (np.exp(br["mu_post"]) - 1) * 100, "reduccion_sse": br["gain"]}
     if abs(br["diff"]) < MIN_DIFF or br["gain"] < MIN_SSE_GAIN:
         return one, _info(False, "no hay quiebre claro (diferencia de nivel o reduccion del error insuficientes); "

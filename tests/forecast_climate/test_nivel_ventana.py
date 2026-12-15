@@ -76,17 +76,59 @@ def test_sin_real_es_identidad():
     assert not info["activo"] and (f == 1.0).all()
 
 
-def test_escala_post_division_y_frontera():
-    # real post-division = 70 % del pronostico: con factor_division 0.7 no hay residuo; con 1.0 parece un escalon
-    d = _df(n=12)
-    d.loc[8:, "post_division"] = True
-    d.loc[8:, "valor_real"] = 70.0
+def _con_division(n=12, step_from=None, step=0.0, post_from=8, real_post=None):
+    d = _df(n=n, step_from=step_from, step=step)
+    d.loc[post_from:, "post_division"] = True
+    if real_post is not None:
+        d.loc[post_from:, "valor_real"] = real_post
+    return d
+
+
+def test_division_coherente_no_bloquea_y_informa_campos():
+    # % = 70 y real post-division = 70 % del pronostico, con escalon de demanda desde may (+8 %)
+    d = _con_division(step_from=4, step=0.08)
+    d.loc[8:, "valor_real"] = 100.0 * np.exp(0.08) * 0.7
     f, info = nv.compute(d, 0.7)
+    assert info["activo"] and info["mes_quiebre"] == "2026-05"
+    assert info["factor_division"] == 0.7 and info["primer_mes_post_division"] == "2026-09"
+    assert "aviso_division" not in info or info["aviso_division"] is None
+
+
+def test_division_descuadrada_100_con_real_en_escala_07_no_ajusta():
+    d = _con_division(real_post=70.0)  # factor_division=1 pero el real post-division es 0,7 del pronostico
+    f, info = nv.compute(d, 1.0)
     assert not info["activo"] and (f == 1.0).all()
-    _, info2 = nv.compute(d, 1.0)
-    assert info2["activo"]  # con % = 100 no hay forma de distinguirlo de un cambio de demanda
-    f3, info3 = nv.compute(d.copy(), 0.5)  # % de division distinto al de los datos: quiebre en la frontera, no se ajusta
-    assert not info3["activo"] and ("frontera" in (info3["motivo"] or "") or "claro" in (info3["motivo"] or ""))
+    assert "descuadre" in info["motivo"] and info["aviso_division"]
+    assert info["cociente_post_division"] == pytest.approx(0.7)
+    assert info["factor_division"] == 1.0 and info["primer_mes_post_division"] == "2026-09"
+
+
+def test_division_descuadrada_07_con_real_en_escala_completa_no_ajusta():
+    d = _con_division(real_post=100.0)  # factor 0,7 pero el real post-division ya viene en escala completa
+    f, info = nv.compute(d, 0.7)
+    assert not info["activo"] and (f == 1.0).all() and info["aviso_division"]
+    assert info["cociente_post_division"] == pytest.approx(1 / 0.7)
+
+
+def test_falso_quiebre_sep_2026_simulado_no_se_ajusta():
+    # ene-ago exactos al pronostico; sep-oct 2026 con real al 70 % y % configurado 100: parece un quiebre de -30 %
+    d = _con_division(n=10, post_from=8, real_post=70.0)
+    _, info = nv.compute(d, 1.0)
+    assert not info["activo"] and info["aviso_division"]
+    # misma situacion con el % bien configurado: sin residuo, tampoco hay quiebre
+    _, info2 = nv.compute(d, 0.7)
+    assert not info2["activo"] and info2.get("aviso_division") is None
+
+
+def test_frontera_de_division_con_porcentaje_distinto_de_uno():
+    d = _con_division(real_post=70.0 * 1.0)
+    _, info = nv.compute(d, 0.5)  # q = 1,4: descuadre (se detecta antes que la guarda de frontera)
+    assert not info["activo"] and info["aviso_division"]
+
+
+def test_sin_meses_reales_sale_inactivo_con_campos_de_division():
+    _, info = nv.compute(_df(real_until=0), 1.0)
+    assert info["activo"] is False and "factor_division" in info and info["primer_mes_post_division"] is None
 
 
 def test_json_sin_nan():

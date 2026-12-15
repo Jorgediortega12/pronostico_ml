@@ -38,3 +38,10 @@ MAPE de la ventana (en la escala del front): 8,75 % → 8,75 % con % = 100 (el q
 - Las ventanas rodantes de 12/9/6 meses (`backtest.py rodante`) muestran el mismo patrón (ver salida; con 6 observados casi nunca se activa).
 - Limitaciones: es un solo mercado (Afinia) y pocos orígenes por año, con observaciones solapadas (los IC no son independientes); el quiebre de 2026 es el que motivó el diseño.
 - Pendiente: front (chip/ⓘ con `ajuste_nivel_ventana.aviso`), despliegue y comparación en producción con la gráfica del usuario (70 %).
+
+## Actualización (verificación): coherencia de la división y notas
+- **Guarda de coherencia de la división** (`DIV_TOL = 0,15`): si en los meses post-división con real la mediana de `real / (pred * factor_division)` sale de [0,85; 1,15], se considera un descuadre de la configuración (p. ej. ~0,7 con % = 100, o ~1,43 con 0,7), NO se ajusta y se informa en `aviso_division` y `motivo`. `ajuste_nivel_ventana` ahora incluye siempre `factor_division` y `primer_mes_post_division`. Con la BD local (% = 100) el humo 2026 pasa a: `activo=false`, cociente post-división 0,76, aviso de descuadre (antes el quiebre simplemente no se detectaba). Con % = 70 no cambia nada: quiebre 2026-05, factor 1,051, mismos valores que la tabla anterior (may-oct pron/real 0,96-1,01 y 0,96-0,98 en sep-oct; nov 773,3 y dic 826,3 millones).
+- **Backtest fuera de muestra repetido con PORC=70** (`backtest.py futuro`): resultados idénticos a los de arriba (la guarda no se activa con % = 70 ni en años previos a la división). La corrida anterior ya se había hecho con PORC=70; con % = 100 los orígenes 2026 con sep-oct reales no se ajustarían.
+- **Último real excluido:** si el último mes con real tiene override o es COVID, `last_obs` (para el horizonte de la amortiguación) es el mes observado anterior; efecto mínimo, aceptado.
+- **Sin meses reales (p. ej. 2027):** el campo sale con `activo=false` y `motivo` explicativo; aceptado y documentado (no es un error).
+- **Atomicidad:** en `forecast.py` la nueva `prediccion`, `years` y `growth` se calculan en locales y se asignan juntas al final.
