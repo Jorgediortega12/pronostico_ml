@@ -1,0 +1,66 @@
+id=1 2026 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2026-01-31 h=1 inf=-0.0672 sup=+0.0636 pron=748557474 real=740593462
+  2026-03-31 h=3 inf=-0.0672 sup=+0.0636 pron=780237638 real=768144060
+  2026-04-30 h=4 inf=-0.0767 sup=+0.0733 pron=763156865 real=759942126
+  2026-06-30 h=6 inf=-0.0767 sup=+0.0733 pron=770633841 real=780638360
+  2026-07-31 h=7 inf=-0.0907 sup=+0.0788 pron=811531952 real=837913104
+  2026-12-31 h=12 inf=-0.0907 sup=+0.0788 pron=784868766 real=-
+id=2 2026 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2026-01-31 h=1 inf=-0.0732 sup=+0.0568 pron=764195156 real=740593462
+  2026-03-31 h=3 inf=-0.0732 sup=+0.0568 pron=781981972 real=768144060
+  2026-04-30 h=4 inf=-0.0818 sup=+0.0733 pron=762677506 real=759942126
+  2026-06-30 h=6 inf=-0.0818 sup=+0.0733 pron=772010299 real=780638360
+  2026-07-31 h=7 inf=-0.0926 sup=+0.0842 pron=805656267 real=837913104
+  2026-12-31 h=12 inf=-0.0926 sup=+0.0842 pron=789876266 real=-
+id=3 2026 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2026-01-31 h=1 inf=-0.0467 sup=+0.0389 pron=739138094 real=740593462
+  2026-03-31 h=3 inf=-0.0467 sup=+0.0389 pron=781453661 real=768144060
+  2026-04-30 h=4 inf=-0.0698 sup=+0.0479 pron=765039542 real=759942126
+  2026-06-30 h=6 inf=-0.0698 sup=+0.0479 pron=755698095 real=780638360
+  2026-07-31 h=7 inf=-0.0826 sup=+0.0512 pron=814668840 real=837913104
+  2026-12-31 h=12 inf=-0.0826 sup=+0.0512 pron=803398677 real=-
+id=4 2026 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2026-01-01 h=1 inf=-0.0527 sup=+0.0461 pron=751482158 real=740593462
+  2026-03-01 h=3 inf=-0.0527 sup=+0.0461 pron=795042126 real=768144060
+  2026-04-01 h=4 inf=-0.0687 sup=+0.0574 pron=768097385 real=759942126
+  2026-06-01 h=6 inf=-0.0687 sup=+0.0574 pron=750288662 real=780638360
+  2026-07-01 h=7 inf=-0.0764 sup=+0.0601 pron=807843240 real=837913104
+  2026-12-01 h=12 inf=-0.0764 sup=+0.0601 pron=790164824 real=-
+  muestra metodo: Cuantiles 10 % y 90 % del error relativo real/pronóstico - 1 fuera de muestra (Climático + ONI v3, walk-forward con 104 orígenes mensuales, objetivos 2018-01-01 a 2026-10-01, sin COVID), por tramo de horizonte desde el inicio del rango (1-3, 4-6, 7-12, 13+ meses); ancho no decreciente con el horizonte. Tabla generada el 2026-12-15.
+  aviso: Banda de incertidumbre histórica del modelo (errores pasados fuera de muestra); no es una garantía. En los meses con demanda real muestra cómo habría quedado el pronóstico del modelo; no es un pronóstico independiente.
+id=1 2027 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2027-01-31 h=1 inf=-0.0672 sup=+0.0636 pron=820018251 real=-
+  2027-03-31 h=3 inf=-0.0672 sup=+0.0636 pron=847460614 real=-
+  2027-04-30 h=4 inf=-0.0767 sup=+0.0733 pron=823375296 real=-
+  2027-06-30 h=6 inf=-0.0767 sup=+0.0733 pron=807060309 real=-
+  2027-07-31 h=7 inf=-0.0907 sup=+0.0788 pron=868492409 real=-
+  2027-12-31 h=12 inf=-0.0907 sup=+0.0788 pron=850698542 real=-
+id=2 2027 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2027-01-31 h=1 inf=-0.0732 sup=+0.0568 pron=818625575 real=-
+  2027-03-31 h=3 inf=-0.0732 sup=+0.0568 pron=839837844 real=-
+  2027-04-30 h=4 inf=-0.0818 sup=+0.0733 pron=805874444 real=-
+  2027-06-30 h=6 inf=-0.0818 sup=+0.0733 pron=791343088 real=-
+  2027-07-31 h=7 inf=-0.0926 sup=+0.0842 pron=857966672 real=-
+  2027-12-31 h=12 inf=-0.0926 sup=+0.0842 pron=849013458 real=-
+id=3 2027 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2027-01-31 h=1 inf=-0.0467 sup=+0.0389 pron=810477686 real=-
+  2027-03-31 h=3 inf=-0.0467 sup=+0.0389 pron=837256840 real=-
+  2027-04-30 h=4 inf=-0.0698 sup=+0.0479 pron=818808567 real=-
+  2027-06-30 h=6 inf=-0.0698 sup=+0.0479 pron=815568016 real=-
+  2027-07-31 h=7 inf=-0.0826 sup=+0.0512 pron=876283285 real=-
+  2027-12-31 h=12 inf=-0.0826 sup=+0.0512 pron=856870797 real=-
+id=4 2027 off_sin_campo=True resto_identico=True
+  largo 12 12 nivel 0.8
+  2027-01-01 h=1 inf=-0.0527 sup=+0.0461 pron=791227190 real=-
+  2027-03-01 h=3 inf=-0.0527 sup=+0.0461 pron=822495455 real=-
+  2027-04-01 h=4 inf=-0.0687 sup=+0.0574 pron=799309822 real=-
+  2027-06-01 h=6 inf=-0.0687 sup=+0.0574 pron=787009670 real=-
+  2027-07-01 h=7 inf=-0.0764 sup=+0.0601 pron=849014011 real=-
+  2027-12-01 h=12 inf=-0.0764 sup=+0.0601 pron=831567783 real=-
