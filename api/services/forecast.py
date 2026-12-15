@@ -43,6 +43,7 @@ from api.services import sarimax_macro_constante
 from api.services import forecast_level
 from api.services import forecast_enso
 from api.services import forecast_nivel_ventana
+from api.services import forecast_intervalos
 from api.services.demand_config_service import DemandConfigService, adjust_period_value
 from api.services.forecast_adjustments import (
     apply_ipc_adjustment,
@@ -2770,6 +2771,17 @@ class ForecastService:
                 "demand_values_for_table": demand_values_for_table,
                 "date_values_for_table": date_values_for_table,
             }
+
+            # Banda de incertidumbre relativa (ids 1-4): un fallo no rompe el pronóstico; FORECAST_INTERVALOS=off la quita.
+            if search.id in forecast_intervalos.MODEL_IDS:
+                try:
+                    _ic = forecast_intervalos.build_intervalo(
+                        search.id, response["monthly_predictions"]["fechas"],
+                        response["monthly_predictions"]["valores_pronostico"])
+                    if _ic is not None:
+                        response["intervalo_confianza"] = forecast_enso.json_safe(_ic)
+                except Exception as ic_error:
+                    logger.warning("[intervalos] no se calculó la banda (id=%s): %s", search.id, ic_error)
 
             print("Respuesta preparada exitosamente")
             return response
