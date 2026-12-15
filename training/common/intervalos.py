@@ -22,8 +22,8 @@ from training.common import config
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "api" / "models" / "intervalos.json"
 
-NIVEL = 0.2
-Q_LO, Q_HI = 0.40, 0.60
+NIVEL = 0.25
+Q_LO, Q_HI = 0.375, 0.625
 TRAMOS = ((1, 3), (4, 6), (7, 12), (13, None))
 MIN_N = 30
 

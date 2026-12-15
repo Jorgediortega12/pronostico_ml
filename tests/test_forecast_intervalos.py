@@ -20,7 +20,7 @@ def _fechas(start="2026-01-31", n=12):
 def test_forma_y_alineacion(mid):
     f = _fechas()
     r = fi.build_intervalo(mid, f, [700.0] * 12)
-    assert r["nivel"] == 0.2 and isinstance(r["metodo"], str) and isinstance(r["aviso"], str)
+    assert r["nivel"] == 0.25 and isinstance(r["metodo"], str) and isinstance(r["aviso"], str)
     for k in ("horizonte", "rel_inferior", "rel_superior"):
         assert len(r[k]) == len(f)
     assert r["horizonte"] == list(range(1, 13))
@@ -70,7 +70,7 @@ def test_generador_hereda_tramo_con_poca_muestra(tmp_path):
 
 def test_bandas_no_degeneradas_y_json_versionado_consistente():
     t = fi._tabla()
-    assert t["nivel"] == 0.2 and set(t["modelos"]) == {"1", "2", "3", "4"}
+    assert t["nivel"] == 0.25 and set(t["modelos"]) == {"1", "2", "3", "4"}
     for m in t["modelos"].values():
         assert m["n_total"] >= 500
         for tr in m["tramos"]:
