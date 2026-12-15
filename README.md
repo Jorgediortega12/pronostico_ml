@@ -60,7 +60,7 @@ Variables opcionales (recomendadas en producción):
 | `MPM_CLIMATE_MODEL=legacy` | Los métodos 2 y 3 de MPM vuelven al motor anterior. No revierte la limpieza de clima (aplica a los cuatro métodos). |
 | `MPM_OPERATIONAL_NOWCAST=off` (también `0`, `false`, `no`, `apagado`) | Apaga la demanda operativa adelantada de los métodos 2 y 3 (`actualizaciondatos` de la base de la petición). Por defecto activa; si la tabla no existe o falla, se ignora sin error. |
 | `FORECAST_ENSO_POST=off` (también `0`, `false`, `no`) | Apaga el ajuste ENSO posterior (`ajuste_enso`) de los modelos de pronóstico anual 1 y 2 (y 3 si se activa). Por defecto activo. |
-| `FORECAST_ENSO_POST_SARIMAX=on` | Activa el ajuste ENSO posterior también para SARIMAX (id 3). Apagado por defecto: en el backtest 2022-2026 empeora su error (-0,363 pt de MAPE). Con fases en id 3 y el interruptor apagado, `ajuste_enso` es `{"activo": false, "motivo": ...}` y el pronóstico no cambia. |
+| `FORECAST_ENSO_POST_SARIMAX=on` | Activa el ajuste ENSO posterior también para SARIMAX (id 3). Apagado por defecto (decisión de producto; su mejora en el backtest no es estadísticamente distinguible de cero, ver `BACKTEST_MAPE_DELTA_PT` y la nota de evidencia en `docs/work/17_enso_postproceso/RESUMEN.md`). Con fases en id 3 y el interruptor apagado, `ajuste_enso` es `{"activo": false, "motivo": ...}` y el pronóstico no cambia. |
 | `MPM_PERFORMANCE_CACHE_TTL` | Segundos de caché de `GET /v1/mpm/performance/` (6 h = 21600 por defecto). Los fallos se cachean 10 min. `MPM_PERFORMANCE_BUDGET_SECONDS` (40 por defecto) es el presupuesto de tiempo por petición. |
 
 Los errores de `database_url` no incluyen la URL (trae usuario y contraseña).
@@ -100,8 +100,13 @@ Los modelos y el motor de predicción se sincronizaron con `GMR_BackEnd` (rama `
 - **Forecast**: sensibilidad a IPC por año (`ipc_growth_by_year`) y escenario ENSO mes a mes
   (`enso_phase_by_month`), correcciones del modelo climático y del modelo anual. El escenario ENSO se aplica dentro del
   modelo climático (id 4) y, como ajuste posterior por mes, en RF/XGBoost (ids 1-2; SARIMAX solo con
-  `FORECAST_ENSO_POST_SARIMAX=on`): la respuesta trae `ajuste_enso` con `advertencias` y `validacion` estructuradas. La
-  fase NORMAL es neutra; el total anual puede cambiar. Detalle en `docs/work/17_enso_postproceso/RESUMEN.md`.
+  `FORECAST_ENSO_POST_SARIMAX=on`): la respuesta trae `ajuste_enso` con `advertencias` y `validacion` estructuradas. Mecánica: `f = exp(beta_mes * (ONI_fase - ONI_normal))`, con `beta_mes` la sensibilidad de la demanda desestacionalizada de la empresa al ONI
+  (por mes, encogida hacia la agrupada, piso 0: Niño sube y Niña baja, nunca al revés), tope 8 % por mes; cada mes trae `delta_temp_c`
+  (≈ °C de la fase vs. Normal, informativo) y `sensibilidad_pct_por_oni`. La
+  fase NORMAL es neutra; el total anual puede cambiar. Es un escenario controlado, NO una mejora de precisión demostrada
+  (`validacion.mejora_demostrada: false`; las cifras del backtest salen de la constante `BACKTEST_MAPE_DELTA_PT` en
+  `api/services/forecast_enso.py`, única fuente, con la convención positivo = mejora). `ajuste_enso.diagnostico` expone `n_anios`,
+  `beta_pool` y `meses_en_piso` (solo lectura). Detalle en `docs/work/17_enso_postproceso/RESUMEN.md`.
 
 No se portó lo que en el original solo existe para la demostración: `LOCAL_DEMO_MODE` y sus datos locales
 y la macro constante de SARIMAX "como la demo".

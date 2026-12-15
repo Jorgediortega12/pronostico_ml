@@ -2434,8 +2434,8 @@ class ForecastService:
                 monthly_predictions = monthly_predictions[['fecha', 'prediccion']]
 
             # Postproceso ENSO (ids 1-3; el id 4 ya aplica `enso_phase_by_month` dentro del modelo, aplicarlo otra
-            # vez sería doble conteo): factor relativo por mes con fase elegida, sin renormalizar el total anual,
-            # con tope por mes. Va antes de topes/overrides, así `prediccion_cruda` ya lo incluye (igual que IPC).
+            # vez sería doble conteo): factor por mes con fase elegida = exp(beta_mes * dONI), que depende solo
+            # del ONI (los °C son informativos), sin renormalizar el total anual, con tope por mes. Va antes de topes/overrides, así `prediccion_cruda` ya lo incluye (igual que IPC).
             # Nunca rompe el pronóstico: ante un fallo se deja la predicción intacta y se informa en `ajuste_enso`.
             ajuste_enso = None
             _enso_req = getattr(search, 'enso_phase_by_month', None)
