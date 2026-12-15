@@ -313,8 +313,8 @@ def test_claves_duplicadas_del_mismo_mes_se_aplican_una_vez():
 
 
 def test_advertencias_validacion_y_total_sin_ajuste(monkeypatch):
-    for mid, codigos in ((1, {"mejora_con_fase_real", "ipc_total", "tope_error"}),
-                         (2, {"mejora_con_fase_real", "ipc_total", "tope_error"}),
+    for mid, codigos in ((1, {"mejora_con_fase_real", "ipc_total"}),
+                         (2, {"mejora_con_fase_real", "ipc_total"}),
                          (3, {"mejora_con_fase_real"})):
         monkeypatch.setenv("FORECAST_ENSO_POST_SARIMAX", "on")
         _, _, _, info = _apply(_monthly(), {"2027-03": "NIÑO"}, model_id=mid)
@@ -431,3 +431,95 @@ def test_servicio_id4_sin_ajuste_posterior(session_factory):
                  enso_phase_by_month={"2027-03": "NIÑO"})
     assert "message" not in r, r.get("message")
     assert "ajuste_enso" not in r
+
+
+# ------------------------------------- ENSO DESPUÉS del tope de error (2026-12-15)
+
+def test_plan_apply_finalize_valores_finales_sobre_base_topada():
+    """El ENSO se aplica sobre el valor ya topado: valor_antes = base dada, valor_despues = base * factor."""
+    m = _monthly()
+    plan, info = fe.plan_enso_adjustment(m, 1, {"2027-03": "NIÑO", "2027-04": "NIÑA", "2027-05": "NORMAL"}, _hist(),
+                                         years_to_predict=[2027])
+    assert info is None and plan is not None
+    base = {pd.Period(f, "M"): 100.0 for f in m["fecha"]}
+    base[pd.Period("2027-03", "M")] = 90.0  # mes con real: el tope lo dejó en 90
+    topada = m.copy()
+    topada["prediccion"] = [base[pd.Period(f, "M")] for f in m["fecha"]]
+    nuevo = fe.apply_enso_factors(topada, plan)
+    years, growth, info = fe.finalize_enso_info(plan, base, years={2026: 1000, 2027: 1190}, years_to_predict=[2027])
+    por_mes = {r["mes"]: r for r in info["meses"]}
+    assert por_mes["2027-03"]["valor_antes"] == 90.0
+    assert por_mes["2027-03"]["valor_despues"] == pytest.approx(90.0 * por_mes["2027-03"]["factor"])
+    assert nuevo[2] > 90.0 and nuevo[3] < 100.0 and nuevo[4] == 100.0  # Niño sube, Niña baja, Normal igual
+    assert nuevo[2] == pytest.approx(por_mes["2027-03"]["valor_despues"])
+    delta = sum(r["valor_despues"] - r["valor_antes"] for r in info["meses"])
+    assert years[2027] == int(1190 + delta) and info["orden"] == "despues_del_tope_de_error_y_override"
+    assert growth == {2027: pytest.approx((years[2027] - 1000) / 1000)}
+    assert "tope_error" not in {a["codigo"] for a in info["advertencias"]}
+
+
+def test_plan_sin_fases_o_apagado_no_hay_plan():
+    m = _monthly()
+    assert fe.plan_enso_adjustment(m, 1, None, _hist()) == (None, None)
+    assert fe.plan_enso_adjustment(m, 4, {"2027-03": "NIÑO"}, _hist()) == (None, None)
+    plan, info = fe.plan_enso_adjustment(m, 3, {"2027-03": "NIÑO"}, _hist())
+    assert plan is None and info["activo"] is False
+
+
+@pytest.mark.integration_db
+@pytest.mark.parametrize("mid", [1, 2])
+def test_servicio_enso_se_mueve_en_mes_con_real_pese_al_tope(session_factory, mid):
+    """Regresión: en meses con demanda real el tope de error re-fijaba el valor y borraba el ENSO."""
+    kw = dict(id=mid, start_date="2026-01-01", end_date="2026-12-31")
+    base = _predict(session_factory, **kw)
+    nino = _predict(session_factory, enso_phase_by_month={"2026-08": "NIÑO", "2026-09": "NORMAL"}, **kw)
+    nina = _predict(session_factory, enso_phase_by_month={"2026-08": "NIÑA"}, **kw)
+    sin = _predict(session_factory, enso_phase_by_month={}, **kw)
+    mp = lambda r, k: r["monthly_predictions"][k]  # noqa: E731
+    i = 7  # agosto
+    assert mp(base, "valores_reales")[i] is not None  # mes con real
+    b, up, dn = (mp(r, "valores_pronostico")[i] for r in (base, nino, nina))
+    f_up = nino["ajuste_enso"]["meses"][0]["factor"]
+    assert up > b and dn < b
+    assert up == pytest.approx(b * f_up, rel=1e-5)
+    m0 = nino["ajuste_enso"]["meses"][0]
+    assert m0["valor_antes"] == pytest.approx(b) and m0["valor_despues"] == pytest.approx(up)
+    # el error del mes se calcula sobre el valor final movido
+    real = mp(base, "valores_reales")[i]
+    assert mp(nino, "errores_porcentuales")[i] == pytest.approx((up - real) / real * 100.0, rel=1e-6)
+    # la cruda lleva el escenario ENSO; los demás meses (y Normal) no cambian; sin fases idéntico
+    assert mp(nino, "valores_pronostico_crudos")[i] == pytest.approx(mp(base, "valores_pronostico_crudos")[i] * f_up, rel=1e-5)
+    for j in range(12):
+        if j != i:
+            assert mp(nino, "valores_pronostico")[j] == mp(base, "valores_pronostico")[j]
+    assert mp(sin, "valores_pronostico") == mp(base, "valores_pronostico")
+    assert sin["annual_predictions"] == base["annual_predictions"] and sin["growth"] == base["growth"]
+    # total anual y growth coherentes con el cambio del mes
+    assert nino["annual_predictions"][-1] == int(base["annual_predictions"][-1] + (up - b))
+    assert nino["growth"] != base["growth"]
+
+
+@pytest.mark.integration_db
+def test_servicio_enso_mes_sin_real_igual_que_antes(session_factory):
+    kw = dict(id=1, start_date="2027-01-01", end_date="2027-12-31")
+    base = _predict(session_factory, **kw)
+    r = _predict(session_factory, enso_phase_by_month={"2027-07": "NIÑO"}, **kw)
+    f = r["ajuste_enso"]["meses"][0]["factor"]
+    assert r["monthly_predictions"]["valores_pronostico"][6] == pytest.approx(
+        base["monthly_predictions"]["valores_pronostico"][6] * f, rel=1e-5)
+
+
+def test_json_safe_ajuste_enso_con_nan_inf():
+    info = {"activo": True, "meses": [{"mes": pd.Period("2027-03", "M"), "valor_antes": float("nan"),
+                                       "valor_despues": np.float64("inf"), "factor": np.float64(1.01),
+                                       "n": np.int64(3), "ok": np.bool_(True), "delta_temp_c": None}],
+            "total_anual": {"2027": {"delta_pct": float("-inf")}}, "x": (1.0, float("nan"))}
+    out = fe.json_safe(info)
+    m = out["meses"][0]
+    assert m["valor_antes"] is None and m["valor_despues"] is None and m["delta_temp_c"] is None
+    assert m["mes"] == "2027-03" and m["factor"] == 1.01 and m["n"] == 3 and m["ok"] is True
+    assert out["total_anual"]["2027"]["delta_pct"] is None and out["x"] == [1.0, None]
+    json.dumps({"ajuste_enso": out}, allow_nan=False)
+    # un info real sin valores raros queda igual
+    _, _, _, real = _apply(_monthly(), {"2027-03": "NIÑO"})
+    assert fe.json_safe(real) == json.loads(json.dumps(real))

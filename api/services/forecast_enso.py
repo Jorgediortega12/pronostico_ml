@@ -2,7 +2,11 @@
 
 El selector "Escenario ENSO (mes a mes)" solo existía para el modelo climático (id 4), que lo aplica DENTRO del
 modelo (``predict_future_climate``). Aquí se ofrece el mismo control a RF (1), XGBoost (2) y SARIMAX (3) como un
-ajuste POSTERIOR a la predicción mensual cruda, antes de topes de error / overrides / guardado.
+ajuste POSTERIOR a la predicción mensual, DESPUÉS del tope de error mensual y del override manual (2026-12-15):
+si el factor se aplicara antes, el tope (``cap_xgb_sarimax_error``, RF/XGBoost) volvería a fijar el mes en
+``real*(1 ± pct)`` y borraría el efecto ENSO en los meses con demanda real. Así todo mes con fase se mueve SIEMPRE por
+su factor (Niño sube, Niña baja, Normal sin cambio). El cálculo de factores (:func:`plan_enso_adjustment`) está separado
+de su aplicación (:func:`apply_enso_factors`, :func:`finalize_enso_info`).
 
 Mecánica (``docs/work/17_enso_postproceso/RESUMEN.md``, sección "Rehecho"):
 
@@ -242,17 +246,14 @@ _ADVERTENCIAS_FIJAS = {
     "ipc_total": (
         "Si se combina con un escenario de IPC, el total anual ya no cumple exactamente el crecimiento IPC pedido "
         "(el ajuste ENSO se aplica después y no se renormaliza)."),
-    "tope_error": (
-        "El tope de error mensual (RF/XGBoost) se aplica después y puede recortar el efecto ENSO en los meses con "
-        "dato real."),
 }
 
 
 def _meta(model_id: int) -> dict:
     """``advertencias`` y ``validacion`` estructuradas de ``ajuste_enso`` (aplican al modelo ``model_id``)."""
     codes = ["mejora_con_fase_real"]
-    if model_id in (1, 2):  # IPC y tope de error mensual solo existen en RF / XGBoost
-        codes += ["ipc_total", "tope_error"]
+    if model_id in (1, 2):  # el escenario IPC solo existe en RF / XGBoost
+        codes += ["ipc_total"]
     textos = {"mejora_con_fase_real": _backtest_text(), **_ADVERTENCIAS_FIJAS}
     return {
         "advertencias": [{"codigo": c, "texto": textos[c]} for c in codes],
@@ -268,54 +269,69 @@ def _meta(model_id: int) -> dict:
     }
 
 
-def apply_enso_adjustment(
+def json_safe(value):
+    """Copia recursiva de ``value`` apta para ``json.dumps(allow_nan=False)``: NaN/inf -> ``None``, numpy -> nativo,
+    ``Period``/``Timestamp`` -> texto. Red de seguridad para ``ajuste_enso`` (``ValueError: Out of range float values``)."""
+    if value is None or isinstance(value, (bool, np.bool_, str)):
+        return None if value is None else (bool(value) if isinstance(value, np.bool_) else value)
+    if isinstance(value, dict):
+        return {str(k): json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, np.ndarray):
+        return [json_safe(v) for v in value.tolist()]
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        f = float(value)
+        return f if np.isfinite(f) else None
+    if isinstance(value, (pd.Period, pd.Timestamp)):
+        return str(value)
+    return str(value)
+
+
+def plan_enso_adjustment(
     monthly_predictions: pd.DataFrame,
     model_id: int,
     enso_phase_by_month: Optional[dict],
     hist: Optional[pd.DataFrame],
     *,
-    years: Optional[dict] = None,
     years_to_predict=None,
     adjust_from=None,
     max_rel_change: float = ENSO_POST_MAX_REL_CHANGE,
 ):
-    """Aplica el ajuste ENSO a ``monthly_predictions`` (columnas ``fecha``, ``prediccion``).
+    """Calcula los factores ENSO por mes (sin tocar ninguna predicción).
 
-    ``years`` (``{año: total}``) y ``years_to_predict`` (años pedidos): si se pasan, el total anual de cada año
-    pedido se corrige por el cambio de sus meses (``adjust_from``: solo filas ``fecha >= adjust_from`` son
-    pronóstico; las anteriores nunca se tocan).
+    ``monthly_predictions`` (``fecha``, ``prediccion``) solo define qué meses existen en el pronóstico (finitos, ``fecha
+    >= adjust_from`` y año en ``years_to_predict``). Devuelve ``(plan, info)``:
 
-    Devuelve ``(monthly_out, years_out, growth, info)``. ``info`` es el dict de ``ajuste_enso`` o ``None`` si el
-    ajuste no aplica (id 4, otro modelo, sin fases enviadas): en ese caso las entradas salen sin cambios (misma
-    ``monthly_predictions`` copiada; ``growth`` solo se recalcula si hubo ``years``).
+    * ``(None, None)``: el ajuste no aplica (id 4, otro modelo, sin fases).
+    * ``(None, info)``: aplica pero está apagado o no se puede estimar (``info = {"activo": False, "motivo"}``).
+    * ``(plan, None)``: hay factores; el ``plan`` se usa con :func:`apply_enso_factors` y :func:`finalize_enso_info`.
     """
-    years_out = dict(years) if years is not None else None
-    growth = _growth(years_out) if years_out is not None else {}
-    monthly_out = monthly_predictions.copy()
-
     if model_id not in ENSO_POST_CANDIDATE_IDS or not enso_phase_by_month:
-        return monthly_out, years_out, growth, None
+        return None, None
     reason = enso_post_skip_reason(model_id)
     if reason:
-        return monthly_out, years_out, growth, {"activo": False, "motivo": reason}
+        return None, {"activo": False, "motivo": reason}
     sens = estimate_enso_sensitivity(hist)
     if sens is None:
-        return monthly_out, years_out, growth, {"activo": False, "motivo": sensitivity_unavailable_reason(hist)}
+        return None, {"activo": False, "motivo": sensitivity_unavailable_reason(hist)}
     if all(float(v) == 0.0 for v in sens["beta"].values()):
-        return monthly_out, years_out, growth, {
+        return None, {
             "activo": False,
             "motivo": "la sensibilidad histórica de la demanda al ONI de esta empresa no es positiva"}
 
     from api.services.forecast import ENSO_PHASE_ONI  # diferido: forecast importa este módulo
 
-    fechas = pd.to_datetime(monthly_out["fecha"])
-    pred = pd.to_numeric(monthly_out["prediccion"], errors="coerce").to_numpy(dtype=float)  # una sola vez
+    fechas = pd.to_datetime(monthly_predictions["fecha"])
+    pred = pd.to_numeric(monthly_predictions["prediccion"], errors="coerce").to_numpy(dtype=float)
     finite = np.isfinite(pred)
     oni_normal = float(ENSO_PHASE_ONI[NEUTRAL_PHASE])
     cut = pd.Timestamp(adjust_from) if adjust_from is not None else None
     wanted_years = set(int(y) for y in years_to_predict) if years_to_predict is not None else None
 
-    meses, ignorados = [], []
+    entries, ignorados = [], []
 
     # Deduplicar por mes: '2027-3' y '2027-03' son el mismo mes; el factor se aplica una sola vez.
     por_mes = {}
@@ -330,7 +346,6 @@ def apply_enso_adjustment(
             continue
         por_mes[period] = (str(key), phase)
 
-    delta_by_year = {}
     for period, (key, phase) in sorted(por_mes.items()):
         if phase not in ENSO_PHASE_ONI:
             ignorados.append({"mes": key, "motivo": "fase inválida"})
@@ -358,17 +373,49 @@ def apply_enso_adjustment(
             factor = float(np.clip(raw, 1.0 - max_rel_change, 1.0 + max_rel_change))
         c_temp = sens["temp_c_por_oni"].get(m)
         delta_t = None if c_temp is None or not np.isfinite(c_temp) else round(float(c_temp) * d_oni, 4)
-        antes = float(pred[mask].sum())
-        monthly_out.loc[mask, "prediccion"] = pred[mask] * factor
+        entries.append({"period": period, "phase": phase, "factor": factor, "raw": raw, "beta": beta,
+                        "delta_t": delta_t})
+    plan = {"entries": entries, "ignorados": ignorados, "sens": sens, "max_rel_change": max_rel_change,
+            "model_id": model_id, "wanted_years": wanted_years}
+    return plan, None
+
+
+def apply_enso_factors(df: pd.DataFrame, plan: dict, col: str = "prediccion", date_col: str = "fecha") -> np.ndarray:
+    """Valores de ``df[col]`` multiplicados por el factor ENSO de su mes (factor 1 si el mes no tiene fase).
+
+    No modifica ``df``: devuelve un arreglo alineado con sus filas (los NaN siguen NaN)."""
+    values = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
+    factors = {e["period"]: e["factor"] for e in plan["entries"]}
+    periods = pd.to_datetime(df[date_col]).dt.to_period("M")
+    f = np.array([factors.get(p, 1.0) for p in periods], dtype=float)
+    return values * f
+
+
+def finalize_enso_info(plan: dict, base_by_period: dict, *, years: Optional[dict] = None, years_to_predict=None):
+    """Arma ``ajuste_enso`` con los valores finales de cada mes y recalcula ``years``/``growth``.
+
+    ``base_by_period``: ``{Period: valor del mes ANTES del ENSO}`` (en el flujo de ``forecast.py``: tras el tope de
+    error y el override; fuera de la ventana pedida, el valor del modelo). ``valor_despues = valor_antes * factor``.
+    Devuelve ``(years_out, growth, info)``; el total anual de cada año cambia por la suma de los cambios de sus meses.
+    """
+    max_rel_change = plan["max_rel_change"]
+    wanted_years = plan["wanted_years"]
+    sens = plan["sens"]
+    meses, delta_by_year = [], {}
+    for e in plan["entries"]:
+        period, factor, raw = e["period"], e["factor"], e["raw"]
+        antes = float(base_by_period[period])
         despues = antes * factor
         delta_by_year[period.year] = delta_by_year.get(period.year, 0.0) + (despues - antes)
         meses.append({
-            "mes": str(period), "fase": phase, "factor": round(factor, 6), "factor_sin_tope": round(raw, 6),
+            "mes": str(period), "fase": e["phase"], "factor": round(factor, 6), "factor_sin_tope": round(raw, 6),
             "tope_aplicado": bool(abs(raw - factor) > 1e-12), "efecto_pct": round((factor - 1.0) * 100.0, 4),
             "valor_antes": antes, "valor_despues": despues,
-            "delta_temp_c": delta_t, "sensibilidad_pct_por_oni": round(beta * 100.0, 4),
+            "delta_temp_c": e["delta_t"], "sensibilidad_pct_por_oni": round(e["beta"] * 100.0, 4),
         })
 
+    years_out = dict(years) if years is not None else None
+    growth = _growth(years_out) if years_out is not None else {}
     total_anual, sin_ajuste = {}, {}
     if years_out is not None:
         # Total anual SIN el ajuste ENSO (ya incluye IPC si se pidió: el ENSO se aplica después), para todos los
@@ -389,11 +436,12 @@ def apply_enso_adjustment(
     info = {
         "activo": bool(meses),
         "modo": "sensibilidad_oni_sin_renormalizar_total_anual",
+        "orden": "despues_del_tope_de_error_y_override",
         "tope_abs_factor_pct": round(max_rel_change * 100.0, 4),
         "meses": meses,
         "total_anual": total_anual,
         "total_anual_sin_ajuste_enso": sin_ajuste,
-        **_meta(model_id),
+        **_meta(plan["model_id"]),
         # Solo lectura. ``beta_pool`` = fracción de demanda por unidad de ONI (agrupada, sin piso);
         # ``meses_en_piso`` = meses calendario cuya sensibilidad negativa quedó en 0.
         "diagnostico": {
@@ -401,8 +449,41 @@ def apply_enso_adjustment(
             "meses_en_piso": sens.get("meses_en_piso"),
         },
     }
-    if ignorados:
-        info["meses_ignorados"] = ignorados
+    if plan["ignorados"]:
+        info["meses_ignorados"] = plan["ignorados"]
     if not meses:
         info["motivo"] = "ningún mes con fase cae en el rango pronosticado"
+    return years_out, growth, info
+
+
+def apply_enso_adjustment(
+    monthly_predictions: pd.DataFrame,
+    model_id: int,
+    enso_phase_by_month: Optional[dict],
+    hist: Optional[pd.DataFrame],
+    *,
+    years: Optional[dict] = None,
+    years_to_predict=None,
+    adjust_from=None,
+    max_rel_change: float = ENSO_POST_MAX_REL_CHANGE,
+):
+    """Atajo plan + aplicación + info sobre ``monthly_predictions`` (columnas ``fecha``, ``prediccion``).
+
+    ``forecast.py`` no lo usa (aplica el factor después del tope con las tres funciones por separado); se conserva
+    como API simple y para las pruebas. ``years`` (``{año: total}``) y ``years_to_predict``: el total anual de cada
+    año pedido se corrige por el cambio de sus meses (``adjust_from``: filas anteriores nunca se tocan).
+
+    Devuelve ``(monthly_out, years_out, growth, info)``. ``info`` es ``None`` si el ajuste no aplica.
+    """
+    monthly_out = monthly_predictions.copy()
+    plan, info = plan_enso_adjustment(
+        monthly_predictions, model_id, enso_phase_by_month, hist,
+        years_to_predict=years_to_predict, adjust_from=adjust_from, max_rel_change=max_rel_change)
+    if plan is None:
+        years_out = dict(years) if years is not None else None
+        return monthly_out, years_out, (_growth(years_out) if years_out is not None else {}), info
+    base = {pd.Timestamp(f).to_period("M"): float(v) for f, v in
+            zip(monthly_out["fecha"], pd.to_numeric(monthly_out["prediccion"], errors="coerce"))}
+    monthly_out["prediccion"] = apply_enso_factors(monthly_out, plan)
+    years_out, growth, info = finalize_enso_info(plan, base, years=years, years_to_predict=years_to_predict)
     return monthly_out, years_out, growth, info

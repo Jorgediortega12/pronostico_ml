@@ -103,7 +103,7 @@ Los modelos y el motor de predicción se sincronizaron con `GMR_BackEnd` (rama `
   `FORECAST_ENSO_POST_SARIMAX=on`): la respuesta trae `ajuste_enso` con `advertencias` y `validacion` estructuradas. Mecánica: `f = exp(beta_mes * (ONI_fase - ONI_normal))`, con `beta_mes` la sensibilidad de la demanda desestacionalizada de la empresa al ONI
   (por mes, encogida hacia la agrupada, piso 0: Niño sube y Niña baja, nunca al revés), tope 8 % por mes; cada mes trae `delta_temp_c`
   (≈ °C de la fase vs. Normal, informativo) y `sensibilidad_pct_por_oni`. La
-  fase NORMAL es neutra; el total anual puede cambiar. Es un escenario controlado, NO una mejora de precisión demostrada
+  fase NORMAL es neutra; el total anual puede cambiar. El factor se aplica DESPUÉS del tope de error mensual y del override (ids 1-2), así todo mes con fase se mueve siempre, también con demanda real. Es un escenario controlado, NO una mejora de precisión demostrada
   (`validacion.mejora_demostrada: false`; las cifras del backtest salen de la constante `BACKTEST_MAPE_DELTA_PT` en
   `api/services/forecast_enso.py`, única fuente, con la convención positivo = mejora). `ajuste_enso.diagnostico` expone `n_anios`,
   `beta_pool` y `meses_en_piso` (solo lectura). Detalle en `docs/work/17_enso_postproceso/RESUMEN.md`.

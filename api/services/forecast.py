@@ -2435,9 +2435,12 @@ class ForecastService:
 
             # Postproceso ENSO (ids 1-3; el id 4 ya aplica `enso_phase_by_month` dentro del modelo, aplicarlo otra
             # vez sería doble conteo): factor por mes con fase elegida = exp(beta_mes * dONI), que depende solo
-            # del ONI (los °C son informativos), sin renormalizar el total anual, con tope por mes. Va antes de topes/overrides, así `prediccion_cruda` ya lo incluye (igual que IPC).
+            # del ONI (los °C son informativos), sin renormalizar el total anual, con tope por mes. Aquí SOLO se
+            # calculan los factores (`enso_plan`); se aplican DESPUÉS del tope de error / override (más abajo),
+            # porque `cap_xgb_sarimax_error` re-fija los meses con real en real*(1±pct) y borraría el efecto.
             # Nunca rompe el pronóstico: ante un fallo se deja la predicción intacta y se informa en `ajuste_enso`.
             ajuste_enso = None
+            enso_plan = None
             _enso_req = getattr(search, 'enso_phase_by_month', None)
             if search.id in forecast_enso.ENSO_POST_CANDIDATE_IDS and _enso_req:
                 try:
@@ -2446,12 +2449,13 @@ class ForecastService:
                         _enso_serie = (hist if use_v2 else load_clean_history_session(db, division)).serie
                         _enso_hist = forecast_enso.build_enso_hist(
                             _enso_serie, cutoff_year=cutoff_year, atypical_years=atypical_years)
-                    monthly_predictions, years, growth, ajuste_enso = forecast_enso.apply_enso_adjustment(
+                    enso_plan, ajuste_enso = forecast_enso.plan_enso_adjustment(
                         monthly_predictions, search.id, _enso_req, _enso_hist,
-                        years=years, years_to_predict=years_to_predict, adjust_from=v2_start_m,
+                        years_to_predict=years_to_predict, adjust_from=v2_start_m,
                     )
                 except Exception as enso_error:
-                    logger.warning("[enso_post] no se aplicó el ajuste ENSO (id=%s): %s", search.id, enso_error)
+                    logger.warning("[enso_post] no se calcularon los factores ENSO (id=%s): %s", search.id, enso_error)
+                    enso_plan = None
                     ajuste_enso = {"activo": False, "motivo": f"error: {enso_error}"}
 
             # El override manual de meses con anomalía documentada (KNOWN_MONTH_OVERRIDES) se aplica más
@@ -2580,6 +2584,17 @@ class ForecastService:
             factor_division = division.factor
             result_df['post_division'] = division.is_post(result_df['fecha']).astype(bool)
             result_df['prediccion_cruda'] = result_df['prediccion'].astype(float)
+            _cruda_sin_enso = result_df['prediccion_cruda'].copy()
+            if enso_plan is not None:
+                # `prediccion_cruda` incluye el escenario ENSO (igual que IPC); `prediccion` lo recibe más abajo,
+                # después del tope. El factor depende solo de la fase, no del valor.
+                try:
+                    result_df['prediccion_cruda'] = forecast_enso.apply_enso_factors(
+                        result_df, enso_plan, 'prediccion_cruda')
+                except Exception as enso_error:
+                    logger.warning("[enso_post] no se aplicó el ajuste ENSO a la cruda (id=%s): %s", search.id, enso_error)
+                    enso_plan = None
+                    ajuste_enso = {"activo": False, "motivo": f"error: {enso_error}"}
 
             # Override manual de meses con anomalía puntual documentada (KNOWN_MONTH_OVERRIDES): solo si
             # el mes tiene real en esta base y coincide con el valor documentado (misma serie/empresa).
@@ -2596,6 +2611,24 @@ class ForecastService:
                 before_cap = result_df['prediccion'].copy()
                 result_df = cap_xgb_sarimax_error(result_df, model_id=search.id, eligible=eligible)
                 result_df['tope_aplicado'] = (result_df['prediccion'] - before_cap).abs() > 1e-6
+
+            # Escenario ENSO DESPUÉS del tope y del override: todo mes con fase se mueve siempre por su factor
+            # (Niño sube, Niña baja, Normal igual), también los meses con demanda real. `years`/`growth` se
+            # corrigen por el cambio de cada mes (los meses fuera de la ventana usan el valor del modelo).
+            if enso_plan is not None:
+                try:
+                    _periods = pd.to_datetime(result_df['fecha']).dt.to_period('M')
+                    _base = {pd.Timestamp(f).to_period('M'): float(v) for f, v in zip(
+                        monthly_predictions['fecha'], pd.to_numeric(monthly_predictions['prediccion'], errors='coerce'))}
+                    _base.update({p: float(v) for p, v in zip(_periods, result_df['prediccion'])})
+                    _enso_new = forecast_enso.apply_enso_factors(result_df, enso_plan)
+                    years, growth, ajuste_enso = forecast_enso.finalize_enso_info(
+                        enso_plan, _base, years=years, years_to_predict=years_to_predict)
+                    result_df['prediccion'] = _enso_new
+                except Exception as enso_error:
+                    logger.warning("[enso_post] no se aplicó el ajuste ENSO (id=%s): %s", search.id, enso_error)
+                    ajuste_enso = {"activo": False, "motivo": f"error: {enso_error}"}
+                    result_df['prediccion_cruda'] = _cruda_sin_enso  # la cruda no debe llevar un ENSO que no se aplicó
 
             mask = result_df['valor_real'].notna() & (result_df['valor_real'] > 0)
             post_mask = result_df['post_division'].astype(bool)
@@ -2705,7 +2738,7 @@ class ForecastService:
                 "division_mercado": {**division.as_dict(), "num_meses_post_division": n_post},
                 "modelo": {**model_info, "anios_completados_con_pronostico": v2_estimated_years},
                 **({"ajuste_nivel": ajuste_nivel} if ajuste_nivel is not None else {}),
-                **({"ajuste_enso": ajuste_enso} if ajuste_enso is not None else {}),
+                **({"ajuste_enso": forecast_enso.json_safe(ajuste_enso)} if ajuste_enso is not None else {}),
                 "demand_values_for_table": demand_values_for_table,
                 "date_values_for_table": date_values_for_table,
             }

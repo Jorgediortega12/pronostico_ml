@@ -154,3 +154,34 @@ Total anual +0,17 % (RF y XGB). `{}` == sin campo (idéntico). Niño en TODOS lo
 ## No hecho / notas
 - SARIMAX (id 3) sigue apagado por defecto (`FORECAST_ENSO_POST_SARIMAX=on`): ahora ya no empeora (+0,248 pt); activarlo es decisión de producto.
 - Producción sigue con el método anterior hasta desplegar (no se desplegó nada).
+
+---
+
+# ENSO después del tope de error (2026-12-15)
+
+## Problema (producción)
+En meses CON demanda real el ajuste ENSO de RF/XGBoost no se veía (agosto-2026 se quedaba en 583,3 GWh con Niño). Causa:
+`cap_xgb_sarimax_error` (ids 1-2) sustituye toda predicción con |error| > 4 % por `real*(1 ± pct/100)` (pct estable por
+modelo/año/mes en [1,4]); como el ENSO iba ANTES, el tope volvía a fijar el mismo valor y borraba el efecto. Exigencia del usuario:
+«a pesar de tener demanda real, se debe de mover siempre» (Niño sube, Niña baja, Normal/sin fase sin cambio).
+
+## Cambio
+- Orden nuevo en `forecast.py`: modelo -> IPC -> (plan de factores ENSO, solo cálculo) -> crudo -> override -> tope de error -> **ENSO** -> errores.
+- `forecast_enso.py`: se separa el cálculo de la aplicación. `plan_enso_adjustment` (factores por mes, sin tocar valores), `apply_enso_factors`
+  (multiplica una columna por el factor de su mes) y `finalize_enso_info` (valores finales por mes + `years`/`growth` + `ajuste_enso`).
+  `apply_enso_adjustment` queda como atajo (plan + aplicar + info) para pruebas/API simple; `forecast.py` ya no lo usa.
+- `valores_pronostico_crudos`/`prediccion_cruda` siguen incluyendo el escenario ENSO (igual que IPC): se multiplica la cruda por el mismo factor
+  (depende solo de la fase) antes del override/tope. `error_porcentual` y `error_porcentual_crudo` se calculan sobre el valor FINAL ya movido
+  (un mes con real puede quedar con |error| > 4 % a propósito). `post_division`/`factor_division` y overrides: sin cambios de lógica; el ENSO
+  también mueve un mes con override.
+- `ajuste_enso.meses[]`: `valor_antes` = valor tras tope/override (en la ventana pedida; fuera de ella, el valor del modelo), `valor_despues` = antes * factor.
+  `total_anual` y `annual_predictions`/`growth` se corrigen por el cambio de cada mes. Nuevo campo `orden: "despues_del_tope_de_error_y_override"`.
+  `tope_aplicado`/`factor_sin_tope` de cada mes siguen siendo el tope de 8 % del propio factor (no el tope de error).
+- Se elimina la advertencia `tope_error` (ya no aplica); `ipc_total` se mantiene.
+- Sin fases: idéntico (bit a bit, ids 1-4). id 4 sin cambios; interruptores intactos; un fallo del ajuste deja la predicción intacta (`activo:false`, cruda restaurada).
+- Nota: `years` (total anual, `annual_predictions`) sigue sin reflejar el tope/override de error (como antes); solo el ENSO suma su cambio por mes.
+
+## Humo (Postgres local Afinia; valores en GWh; RF / XGB)
+2026-01..12, Niño jul/ago/sep: agosto (real 847,5) RF 833,3 -> 848,8 (factor 1,0186; error -1,68 % -> +0,15 %), XGB 825,5 -> 840,9;
+con Niña agosto RF 822,6. Julio RF 811,5 -> 829,4; septiembre (post-división, real 587,2) 596,9 -> 614,7. Noviembre (sin real) igual que sin fases.
+Total 2026 RF +0,56 %, XGB +0,55 %. 2027 (sin real), Niño jul/ago: RF 868,5 -> 887,6 y 852,5 -> 868,4.
