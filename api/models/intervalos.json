@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generado": "2026-12-15",
-  "nivel": 0.5,
+  "nivel": 0.25,
   "cuantiles": [
-    0.25,
-    0.75
+    0.375,
+    0.625
   ],
   "error": "real/pronostico - 1 (relativo), fuera de muestra, sin COVID",
   "min_n_tramo": 30,
@@ -29,41 +29,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 252,
-          "q_inf_crudo": -0.045625992854811837,
-          "q_sup_crudo": 0.031146267268196914,
+          "q_inf_crudo": -0.030569214606857256,
+          "q_sup_crudo": 0.011774571733827621,
           "heredado_de": null,
-          "rel_inferior": -0.045625992854811837,
-          "rel_superior": 0.031146267268196914
+          "rel_inferior": -0.030569214606857256,
+          "rel_superior": 0.011774571733827621
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 252,
-          "q_inf_crudo": -0.056085659054462056,
-          "q_sup_crudo": 0.04451188169075121,
+          "q_inf_crudo": -0.03302046630091693,
+          "q_sup_crudo": 0.019850828455564046,
           "heredado_de": null,
-          "rel_inferior": -0.056085659054462056,
-          "rel_superior": 0.04451188169075121
+          "rel_inferior": -0.03302046630091693,
+          "rel_superior": 0.019850828455564046
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 501,
-          "q_inf_crudo": -0.06307386663836867,
-          "q_sup_crudo": 0.05315807023383279,
+          "q_inf_crudo": -0.03315112452259977,
+          "q_sup_crudo": 0.02629087905565486,
           "heredado_de": null,
-          "rel_inferior": -0.06307386663836867,
-          "rel_superior": 0.05315807023383279
+          "rel_inferior": -0.03315112452259977,
+          "rel_superior": 0.02629087905565486
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 906,
-          "q_inf_crudo": -0.059416159226073184,
-          "q_sup_crudo": 0.03904874190754959,
+          "q_inf_crudo": -0.039704873562656354,
+          "q_sup_crudo": 0.006427231698475061,
           "heredado_de": null,
-          "rel_inferior": -0.06307386663836867,
-          "rel_superior": 0.05315807023383279
+          "rel_inferior": -0.039704873562656354,
+          "rel_superior": 0.02629087905565486
         }
       ]
     },
@@ -80,41 +80,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 252,
-          "q_inf_crudo": -0.04556472813000206,
-          "q_sup_crudo": 0.0337225446563974,
+          "q_inf_crudo": -0.028483612687375315,
+          "q_sup_crudo": 0.010674264473567507,
           "heredado_de": null,
-          "rel_inferior": -0.04556472813000206,
-          "rel_superior": 0.0337225446563974
+          "rel_inferior": -0.028483612687375315,
+          "rel_superior": 0.010674264473567507
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 252,
-          "q_inf_crudo": -0.05365247556943509,
-          "q_sup_crudo": 0.04346467634593493,
+          "q_inf_crudo": -0.030041622054120018,
+          "q_sup_crudo": 0.01680632298692611,
           "heredado_de": null,
-          "rel_inferior": -0.05365247556943509,
-          "rel_superior": 0.04346467634593493
+          "rel_inferior": -0.030041622054120018,
+          "rel_superior": 0.01680632298692611
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 501,
-          "q_inf_crudo": -0.05740011022022806,
-          "q_sup_crudo": 0.049900980406990536,
+          "q_inf_crudo": -0.03173299608352881,
+          "q_sup_crudo": 0.02589195450837778,
           "heredado_de": null,
-          "rel_inferior": -0.05740011022022806,
-          "rel_superior": 0.049900980406990536
+          "rel_inferior": -0.03173299608352881,
+          "rel_superior": 0.02589195450837778
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 906,
-          "q_inf_crudo": -0.05747619141385582,
-          "q_sup_crudo": 0.04132247043808812,
+          "q_inf_crudo": -0.03205916688234056,
+          "q_sup_crudo": 0.014393861467426161,
           "heredado_de": null,
-          "rel_inferior": -0.05747619141385582,
-          "rel_superior": 0.049900980406990536
+          "rel_inferior": -0.03205916688234056,
+          "rel_superior": 0.02589195450837778
         }
       ]
     },
@@ -131,41 +131,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 246,
-          "q_inf_crudo": -0.0285091450566983,
-          "q_sup_crudo": 0.01650487752043217,
+          "q_inf_crudo": -0.017658888742191292,
+          "q_sup_crudo": 0.0012236041681642218,
           "heredado_de": null,
-          "rel_inferior": -0.0285091450566983,
-          "rel_superior": 0.01650487752043217
+          "rel_inferior": -0.017658888742191292,
+          "rel_superior": 0.0012236041681642218
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 237,
-          "q_inf_crudo": -0.037395170464978755,
-          "q_sup_crudo": 0.02070617580455547,
+          "q_inf_crudo": -0.02558053151220724,
+          "q_sup_crudo": -0.0014916173164275515,
           "heredado_de": null,
-          "rel_inferior": -0.037395170464978755,
-          "rel_superior": 0.02070617580455547
+          "rel_inferior": -0.02558053151220724,
+          "rel_superior": 0.0012236041681642218
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 447,
-          "q_inf_crudo": -0.041793718488011444,
-          "q_sup_crudo": 0.022603720377267322,
+          "q_inf_crudo": -0.030860876846724644,
+          "q_sup_crudo": 0.0003333744984322373,
           "heredado_de": null,
-          "rel_inferior": -0.041793718488011444,
-          "rel_superior": 0.022603720377267322
+          "rel_inferior": -0.030860876846724644,
+          "rel_superior": 0.0012236041681642218
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 786,
-          "q_inf_crudo": -0.0501651798739394,
-          "q_sup_crudo": 0.01066997954937493,
+          "q_inf_crudo": -0.038096834674763755,
+          "q_sup_crudo": -0.009665159030786977,
           "heredado_de": null,
-          "rel_inferior": -0.0501651798739394,
-          "rel_superior": 0.022603720377267322
+          "rel_inferior": -0.038096834674763755,
+          "rel_superior": 0.0012236041681642218
         }
       ]
     },
@@ -182,41 +182,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 273,
-          "q_inf_crudo": -0.027174329347842918,
-          "q_sup_crudo": 0.02620780768122688,
+          "q_inf_crudo": -0.017063575449208557,
+          "q_sup_crudo": 0.010791137212401658,
           "heredado_de": null,
-          "rel_inferior": -0.027174329347842918,
-          "rel_superior": 0.02620780768122688
+          "rel_inferior": -0.017063575449208557,
+          "rel_superior": 0.010791137212401658
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 267,
-          "q_inf_crudo": -0.03392965870792014,
-          "q_sup_crudo": 0.029726710179197813,
+          "q_inf_crudo": -0.021315220197423462,
+          "q_sup_crudo": 0.012270658817112423,
           "heredado_de": null,
-          "rel_inferior": -0.03392965870792014,
-          "rel_superior": 0.029726710179197813
+          "rel_inferior": -0.021315220197423462,
+          "rel_superior": 0.012270658817112423
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 507,
-          "q_inf_crudo": -0.037297459720868176,
-          "q_sup_crudo": 0.03404362542534456,
+          "q_inf_crudo": -0.02328445393615136,
+          "q_sup_crudo": 0.01616451757597709,
           "heredado_de": null,
-          "rel_inferior": -0.037297459720868176,
-          "rel_superior": 0.03404362542534456
+          "rel_inferior": -0.02328445393615136,
+          "rel_superior": 0.01616451757597709
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 906,
-          "q_inf_crudo": -0.04196247794222571,
-          "q_sup_crudo": 0.02435956679486878,
+          "q_inf_crudo": -0.026466429988907872,
+          "q_sup_crudo": 0.004913361279818201,
           "heredado_de": null,
-          "rel_inferior": -0.04196247794222571,
-          "rel_superior": 0.03404362542534456
+          "rel_inferior": -0.026466429988907872,
+          "rel_superior": 0.01616451757597709
         }
       ]
     }
