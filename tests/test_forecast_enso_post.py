@@ -156,8 +156,7 @@ def test_piso_beta_cero_sensibilidad_negativa_no_baja_nino_ni_sube_nina():
     for fase in ("NIÑO", "NIÑA"):
         out, _, _, info = _apply(m, {f"2027-{mes:02d}": fase for mes in range(1, 13)}, hist=h)
         pd.testing.assert_frame_equal(out, m)
-        assert all(r["factor"] == 1.0 and r["efecto_pct"] == 0.0 and r["sensibilidad_pct_por_oni"] == 0.0
-                   for r in info["meses"])
+        assert info["activo"] is False and "no es positiva" in info["motivo"]  # M1: no "activo" con efecto 0 %
 
 
 def test_delta_temp_c_informativo_y_none_sin_temperatura():
@@ -246,8 +245,44 @@ def test_historia_insuficiente_no_ajusta():
         assert info["activo"] is False
 
 
+def test_motivos_separados_historia_vs_oni_plano_vs_sensibilidad_no_positiva():
+    m = _monthly()
+    _, _, _, corta = _apply(m, {"2027-03": "NIÑO"}, hist=_hist(years=range(2016, 2021)))
+    assert corta["activo"] is False and corta["motivo"].startswith("historia insuficiente")
+    _, _, _, plano = _apply(m, {"2027-03": "NIÑO"}, hist=_hist().assign(oni_actual=0.3))
+    assert plano["activo"] is False and "ONI no varía" in plano["motivo"] and "historia insuficiente" not in plano["motivo"]
+    out, years, _, neg = _apply(m, {"2027-03": "NIÑO"}, hist=_hist(beta=-0.05))
+    assert neg["activo"] is False and "no es positiva" in neg["motivo"] and "meses" not in neg
+    pd.testing.assert_frame_equal(out, m)
+    assert years[2027] == 1200
+
+
+def test_exponente_acotado_no_da_inf_y_el_tope_se_aplica():
+    sens = {"beta": {mm: 1e6 for mm in range(1, 13)}, "beta_pool": 1e6, "n_anios": 12, "meses_en_piso": 0,
+            "temp_c_por_oni": {mm: None for mm in range(1, 13)}, "temp_c_por_oni_pool": None}
+    import unittest.mock as um
+    with um.patch.object(fe, "estimate_enso_sensitivity", lambda hist, *a, **k: sens):
+        out, _, _, info = _apply(_monthly(), {"2027-03": "NIÑO", "2027-04": "NIÑA"})
+    f = {r["fase"]: r for r in info["meses"]}
+    assert len(info["meses"]) == 2 and not info.get("meses_ignorados")
+    assert np.isfinite(f["NIÑO"]["factor_sin_tope"]) and f["NIÑO"]["factor"] == pytest.approx(1 + fe.ENSO_POST_MAX_REL_CHANGE)
+    assert f["NIÑA"]["factor"] == pytest.approx(1 - fe.ENSO_POST_MAX_REL_CHANGE)
+    assert np.isfinite(out["prediccion"]).all()
+
+
+def test_diagnostico_y_texto_generado_desde_la_constante():
+    _, _, _, info = _apply(_monthly(), {"2027-03": "NIÑO"})
+    d = info["diagnostico"]
+    assert d["n_anios"] == 14 and d["meses_en_piso"] == 0 and d["beta_pool"] == pytest.approx(0.02, abs=2e-3)
+    _, _, _, neg_piso = _apply(_monthly(), {"2027-03": "NIÑO"}, hist=_hist(beta=0.02))
+    texto = next(a["texto"] for a in info["advertencias"] if a["codigo"] == "mejora_con_fase_real")
+    for k, v in fe.BACKTEST_MAPE_DELTA_PT.items():
+        assert f"{fe._MODEL_NAMES[k]} {v + 0.0001:+.2f}".replace(".", ",") in texto  # cifra del texto = constante
+    assert "no una mejora de precisión demostrada" in texto
+
+
 def test_historia_con_pocos_anios_para_estimar_no_ajusta():
-    corta = _hist(years=range(2016, 2021))  # 5 años completos: >= 3 para build_enso_hist pero < ENSO_SENS_MIN_YEARS
+    corta = _hist(years=range(2016, 2021))  # 5 años completos < ENSO_SENS_MIN_YEARS
     m = _monthly()
     out, years, _, info = _apply(m, {"2027-03": "NIÑO"}, hist=corta)
     pd.testing.assert_frame_equal(out, m)
@@ -255,7 +290,7 @@ def test_historia_con_pocos_anios_para_estimar_no_ajusta():
 
 
 def test_nan_en_el_factor_no_contamina_la_prediccion(monkeypatch):
-    sens_nan = {"beta": {m: float("nan") for m in range(1, 13)}, "beta_pool": float("nan"), "n_anios": 12,
+    sens_nan = {"beta": {m: float("nan") for m in range(1, 13)}, "beta_pool": float("nan"), "n_anios": 12, "meses_en_piso": 0,
                 "temp_c_por_oni": {m: None for m in range(1, 13)}, "temp_c_por_oni_pool": None}
     monkeypatch.setattr(fe, "estimate_enso_sensitivity", lambda hist, *a, **k: sens_nan)
     m = _monthly()
@@ -286,7 +321,8 @@ def test_advertencias_validacion_y_total_sin_ajuste(monkeypatch):
         assert {a["codigo"] for a in info["advertencias"]} == codigos
         assert "signo_difiere_id4" not in {a["codigo"] for a in info["advertencias"]}
         assert all(a["texto"] for a in info["advertencias"])
-        assert info["validacion"]["mejora_demostrada"] is True
+        assert info["validacion"]["mejora_demostrada"] is False
+        assert info["validacion"]["evidencia"] and info["validacion"]["nota"]
         assert info["validacion"]["backtest_mape_delta_pt"] == {"1": 0.405, "2": 0.538, "3": 0.248}
     _, years, _, info = _apply(_monthly(), {"2027-03": "NIÑO"})
     assert info["total_anual_sin_ajuste_enso"] == {"2027": 1200}
@@ -308,49 +344,12 @@ def test_info_serializable_a_json_con_tipos_numpy():
     assert all(type(v) is int for v in info["total_anual_sin_ajuste_enso"].values())
 
 
-def _id4_month_avg_share(frame, n_years_shape=2):
-    """Réplica literal del cálculo de ``month_avg_share`` de ``predict_future_climate`` (id 4, forecast.py)."""
-    hist_pct_monthly = frame[["year", "month", "demand_value"]].copy()
-    hist_pct_monthly["yearly_total"] = hist_pct_monthly.groupby("year")["demand_value"].transform("sum")
-    hist_pct_monthly["demand_percentage"] = hist_pct_monthly["demand_value"] / hist_pct_monthly["yearly_total"]
-    counts = hist_pct_monthly.groupby("year")["month"].transform("count")
-    full = hist_pct_monthly.loc[counts == 12]
-    if full.empty:
-        full = hist_pct_monthly
-    years = sorted(full["year"].unique())
-    recent = years[-n_years_shape:] if years else []
-    shape_src = full[full["year"].isin(recent)] if recent else full
-    out = {}
-    for m in range(1, 13):
-        serie = shape_src.loc[shape_src["month"] == m, "demand_percentage"]
-        if len(serie) == 0:
-            serie = hist_pct_monthly.loc[hist_pct_monthly["month"] == m, "demand_percentage"]
-        out[m] = float(serie.mean()) if len(serie) else 1.0 / 12
-    return out
-
-
-def test_base_month_shares_coincide_con_month_avg_share_del_id4():
-    from api.services import climate_history
-    idx = pd.date_range("2012-01-01", "2023-06-01", freq="MS")
-    rng = np.random.default_rng(7)
-    serie = pd.Series(100.0 + np.arange(len(idx)) + rng.normal(0, 3, len(idx)), index=idx)
-    frame = climate_history.climate_frame(serie)  # misma historia que ve el id 4
-    esperado = _id4_month_avg_share(frame)
-    obtenido = fe.base_month_shares(fe.build_enso_hist(serie))
-    assert obtenido == pytest.approx(esperado, rel=1e-9)
-    # y con años atípicos excluidos, como el id 4 (que los quita de hist_monthly antes de calcular)
-    esperado_atip = _id4_month_avg_share(frame[~frame["year"].isin([2020, 2021])])
-    obtenido_atip = fe.base_month_shares(fe.build_enso_hist(serie, atypical_years=[2020, 2021]))
-    assert obtenido_atip == pytest.approx(esperado_atip, rel=1e-9)
-    assert obtenido_atip != pytest.approx(esperado, rel=1e-9)
-
-
 def test_build_enso_hist_excluye_anios_atipicos():
     idx = pd.date_range("2012-01-01", "2023-12-01", freq="MS")
     serie = pd.Series(np.linspace(100.0, 150.0, len(idx)), index=idx)
     h = fe.build_enso_hist(serie, atypical_years=[2020, 2021])
     assert not {2020, 2021} & set(h["year"].unique()) and 2022 in set(h["year"])
-    assert fe.build_enso_hist(serie, atypical_years=list(range(2012, 2022)))["year"].empty  # < 3 años completos
+    assert fe.build_enso_hist(serie, atypical_years=list(range(2012, 2024)))["year"].empty  # sin años completos
 
 
 def test_build_enso_hist_solo_anios_completos_y_cutoff():
@@ -358,9 +357,9 @@ def test_build_enso_hist_solo_anios_completos_y_cutoff():
     serie = pd.Series(np.linspace(100.0, 150.0, len(idx)), index=idx)
     h = fe.build_enso_hist(serie)
     assert h["year"].max() == 2022 and h.groupby("year")["month"].count().eq(12).all()
-    assert {"year", "month", "oni_actual", "demand_percentage", "demand_value", "temp_mean_mes"} <= set(h.columns)
+    assert {"year", "month", "oni_actual", "demand_value", "temp_mean_mes"} <= set(h.columns)
     assert fe.build_enso_hist(serie, cutoff_year=2018)["year"].max() == 2018
-    assert len(fe.build_enso_hist(serie, cutoff_year=2013)) == 0  # < 3 años completos
+    assert fe.build_enso_hist(serie, cutoff_year=2013)["year"].nunique() == 2  # sin umbral propio: lo valida estimate
 
 
 # ---------------------------------------------------------------- integración (BD local)

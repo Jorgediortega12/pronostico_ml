@@ -1,10 +1,15 @@
 # 17 — Postproceso ENSO para ids 1, 2 y 3 (2026-12-14)
 
+> **SUPERADO por la sección "Rehecho del factor con sensibilidad a la temperatura" (más abajo).** Todo lo que sigue hasta ese
+> título (factor `share_fase/share_base`, PAVA, tope, backtest anterior, `base_month_shares`) describe el método ANTERIOR, que ya
+> no está en el código (`base_month_shares` y `ENSO_POST_N_YEARS_SHAPE` se eliminaron). Se conserva solo como historia.
+
+
 ## Qué se hizo
 Selector "Escenario ENSO (mes a mes)" disponible en el backend para RF (1), XGBoost (2) y SARIMAX (3) como ajuste
 POSTERIOR a la predicción mensual (id 4 sigue aplicándolo dentro del modelo y NO se vuelve a ajustar).
 
-- `api/services/forecast_enso.py` (nuevo): `apply_enso_adjustment` (función pura), `build_enso_hist`, `base_month_shares`.
+- `api/services/forecast_enso.py` (nuevo): `apply_enso_adjustment` (función pura), `build_enso_hist`, (`base_month_shares` se eliminó después).
   Reutiliza `forecast._isotonic_phase_month_shares` (import diferido, sin duplicar PAVA/shrinkage).
 - `api/services/forecast.py`: import + bloque justo después del ajuste IPC (antes de topes/overrides/guardado). Un fallo del
   postproceso nunca rompe el pronóstico (se registra y `ajuste_enso = {"activo": false, "motivo": ...}`).
@@ -94,7 +99,7 @@ meses suben, aunque marzo no baje, y hay pocos años Niño. Contra la física (N
 ## Contrato (`ajuste_enso`)
 `meses[]` gana `delta_temp_c` (float|null) y `sensibilidad_pct_por_oni` (float); `modo = "sensibilidad_oni_sin_renormalizar_total_anual"`.
 `advertencias`: se quitan `no_mejora_error` y `signo_difiere_id4`; entra `mejora_con_fase_real` (más `ipc_total`, `tope_error` en ids 1-2).
-`validacion.backtest_mape_delta_pt = {"1": 0.405, "2": 0.538, "3": 0.248}`, `mejora_demostrada: true` (con la fase REAL; la fase elegida por el usuario es un supuesto).
+`validacion.backtest_mape_delta_pt = {"1": 0.405, "2": 0.538, "3": 0.248}`, `mejora_demostrada: false` + `evidencia: "backtest_in_sample_ventana_unica_fase_real"` + `nota` (ver "Análisis honesto" abajo; los textos se generan desde `BACKTEST_MAPE_DELTA_PT`).
 
 ## Backtest hindcast 2022-2026 (fase real = ONI observado, 56 meses por modelo, sensibilidad solo con años anteriores)
 Script `backtest_enso.py` (corre el servicio real, crudo sin tope/override); datos `backtest_enso.csv` (nuevo), `backtest_enso_anterior.csv` (método
@@ -111,6 +116,30 @@ Solo meses Niño/Niña (31): RF +0,732, XGB +0,971, SARIMAX +0,449 pt (anterior:
 anterior en los 3 modelos), 2024 y 2026 ~0 (-0,07 a +0,02 pt). Cuidado: pocos episodios ENSO (2022 Niña, 2023 Niño, 2024-25) y la fase usada es la real
 (previsión perfecta de fase); el sesgo de sobreestimación en meses Niña explica buena parte de la mejora.
 **Criterio cumplido**: el método nuevo NO empeora RF/XGBoost frente a sin ajuste (mejora en ambos y también en SARIMAX).
+
+## Análisis honesto del backtest (revisión estadística, 2026-12-15)
+Medido con `backtest_enso.csv` (MAPE base − MAPE nuevo, puntos; positivo = mejora; p = t de una muestra sobre la mejora mensual):
+
+| Subconjunto | RF | XGB | SARIMAX |
+|---|---|---|---|
+| Todo (56 meses) | +0,405 (p=0,01) | +0,538 (p<0,01) | +0,248 (p=0,11) |
+| Sin 2022 (Niña) | +0,237 (p=0,17) | +0,496 (p=0,01) | +0,127 (p=0,45) |
+| 2024-2026 | +0,148 (p=0,37) | +0,123 (p=0,47) | +0,074 (p=0,65) |
+
+- La mejora se concentra en 2022 (Niña); desde 2024 no se distingue de cero; SARIMAX nunca es significativo.
+- **Parte es corrección genérica de sesgo**: una constante 0,98 sobre TODA la predicción (sin ONI) logra +0,571 / +0,533 / +0,386 pt (RF / XGB / SARIMAX).
+  Aun así la dirección Niño/Niña importa: permutar los factores entre meses da mejora nula (-0,14 a -0,19 pt).
+- **In-sample de diseño**: ventana única 2022-2026, y las constantes (k = 6, piso 0, tope 8 %) se eligieron conociendo esa ventana.
+- **Fase real = previsión perfecta de la fase**: en uso real la fase es un supuesto del usuario; el backtest no mide el error de pronosticar la fase.
+- Conclusión: es un escenario controlado, no una mejora de precisión demostrada (`mejora_demostrada: false`). SARIMAX sigue apagado por defecto.
+
+## Años atípicos, historia y diagnóstico
+- Si la empresa no marca años atípicos (`ATIPICO`), 2020-2021 (COVID) entran en la regresión de sensibilidad; puede sesgar `beta` en esas empresas.
+- Un solo umbral de historia: `ENSO_SENS_MIN_YEARS = 6` años completos (`build_enso_hist` ya no filtra por cantidad; se eliminó `ENSO_POST_MIN_FULL_YEARS`).
+- Motivos de `activo: false` separados: "historia insuficiente (>= 6 años completos...)", "el ONI no varía lo suficiente en la historia..." y
+  "la sensibilidad histórica de la demanda al ONI de esta empresa no es positiva" (todas las beta quedan en 0).
+- `ajuste_enso.diagnostico` (solo lectura): `n_anios`, `beta_pool` (fracción por unidad de ONI, agrupada sin piso) y `meses_en_piso` (meses calendario cuya sensibilidad negativa quedó en 0).
+- El exponente `beta*dONI` se acota antes del `exp` (sin `inf`); el tope de 8 % siempre se aplica.
 
 ## Humo con Postgres local (Afinia, 2027, Niño mar y jul, Niña nov)
 | Mes | RF/XGB nuevo | anterior | id 4 | sensibilidad usada | ΔT |
