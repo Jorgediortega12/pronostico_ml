@@ -22,8 +22,8 @@ from training.common import config
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "api" / "models" / "intervalos.json"
 
-NIVEL = 0.8
-Q_LO, Q_HI = 0.10, 0.90
+NIVEL = 0.5
+Q_LO, Q_HI = 0.25, 0.75
 TRAMOS = ((1, 3), (4, 6), (7, 12), (13, None))
 MIN_N = 30
 
@@ -74,8 +74,8 @@ def calcular_modelo(model_id: int, root: Path = ROOT) -> dict:
         e = d.loc[d["tramo"] == i, "rel"].to_numpy()
         n = int(len(e))
         crudo.append({"desde": a, "hasta": b, "n": n,
-                      "q10": float(np.quantile(e, Q_LO)) if n else None,
-                      "q90": float(np.quantile(e, Q_HI)) if n else None})
+                      "q_inf": float(np.quantile(e, Q_LO)) if n else None,
+                      "q_sup": float(np.quantile(e, Q_HI)) if n else None})
     # herencia: tramos con n < MIN_N toman el vecino más cercano con muestra (primero el más corto)
     ok = [i for i, t in enumerate(crudo) if t["n"] >= MIN_N]
     if not ok:
@@ -83,7 +83,7 @@ def calcular_modelo(model_id: int, root: Path = ROOT) -> dict:
     final = []
     for i, t in enumerate(crudo):
         src = i if i in ok else min(ok, key=lambda j: (abs(j - i), j))
-        final.append({**t, "heredado_de": None if src == i else src, "_q10": crudo[src]["q10"], "_q90": crudo[src]["q90"]})
+        final.append({**t, "heredado_de": None if src == i else src, "_q10": crudo[src]["q_inf"], "_q90": crudo[src]["q_sup"]})
     # ensanchamiento monótono: cada tramo cubre al menos lo que cubre el anterior, y siempre contiene 0
     lo_run, hi_run = 0.0, 0.0
     tramos = []
@@ -91,7 +91,7 @@ def calcular_modelo(model_id: int, root: Path = ROOT) -> dict:
         lo_run = min(lo_run, t["_q10"])
         hi_run = max(hi_run, t["_q90"])
         tramos.append({"desde": t["desde"], "hasta": t["hasta"], "n": t["n"],
-                       "q10_crudo": t["q10"], "q90_crudo": t["q90"],
+                       "q_inf_crudo": t["q_inf"], "q_sup_crudo": t["q_sup"],
                        "heredado_de": (TRAMOS[t["heredado_de"]][0] if t["heredado_de"] is not None else None),
                        "rel_inferior": lo_run, "rel_superior": hi_run})
     return {"nombre": nombre, "fuente": rel, "serie": key, "n_total": int(len(d)),

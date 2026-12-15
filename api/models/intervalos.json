@@ -1,10 +1,10 @@
 {
   "version": 1,
   "generado": "2026-12-15",
-  "nivel": 0.8,
+  "nivel": 0.5,
   "cuantiles": [
-    0.1,
-    0.9
+    0.25,
+    0.75
   ],
   "error": "real/pronostico - 1 (relativo), fuera de muestra, sin COVID",
   "min_n_tramo": 30,
@@ -29,41 +29,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 252,
-          "q10_crudo": -0.06723876719719488,
-          "q90_crudo": 0.06360946427518054,
+          "q_inf_crudo": -0.045625992854811837,
+          "q_sup_crudo": 0.031146267268196914,
           "heredado_de": null,
-          "rel_inferior": -0.06723876719719488,
-          "rel_superior": 0.06360946427518054
+          "rel_inferior": -0.045625992854811837,
+          "rel_superior": 0.031146267268196914
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 252,
-          "q10_crudo": -0.07672202481732228,
-          "q90_crudo": 0.07327846286222087,
+          "q_inf_crudo": -0.056085659054462056,
+          "q_sup_crudo": 0.04451188169075121,
           "heredado_de": null,
-          "rel_inferior": -0.07672202481732228,
-          "rel_superior": 0.07327846286222087
+          "rel_inferior": -0.056085659054462056,
+          "rel_superior": 0.04451188169075121
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 501,
-          "q10_crudo": -0.09066994222624425,
-          "q90_crudo": 0.0787732774687464,
+          "q_inf_crudo": -0.06307386663836867,
+          "q_sup_crudo": 0.05315807023383279,
           "heredado_de": null,
-          "rel_inferior": -0.09066994222624425,
-          "rel_superior": 0.0787732774687464
+          "rel_inferior": -0.06307386663836867,
+          "rel_superior": 0.05315807023383279
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 906,
-          "q10_crudo": -0.09836189126896178,
-          "q90_crudo": 0.09263221631974916,
+          "q_inf_crudo": -0.059416159226073184,
+          "q_sup_crudo": 0.03904874190754959,
           "heredado_de": null,
-          "rel_inferior": -0.09836189126896178,
-          "rel_superior": 0.09263221631974916
+          "rel_inferior": -0.06307386663836867,
+          "rel_superior": 0.05315807023383279
         }
       ]
     },
@@ -80,41 +80,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 252,
-          "q10_crudo": -0.07324693821398195,
-          "q90_crudo": 0.05676362806227929,
+          "q_inf_crudo": -0.04556472813000206,
+          "q_sup_crudo": 0.0337225446563974,
           "heredado_de": null,
-          "rel_inferior": -0.07324693821398195,
-          "rel_superior": 0.05676362806227929
+          "rel_inferior": -0.04556472813000206,
+          "rel_superior": 0.0337225446563974
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 252,
-          "q10_crudo": -0.08179999717174122,
-          "q90_crudo": 0.07327200732532164,
+          "q_inf_crudo": -0.05365247556943509,
+          "q_sup_crudo": 0.04346467634593493,
           "heredado_de": null,
-          "rel_inferior": -0.08179999717174122,
-          "rel_superior": 0.07327200732532164
+          "rel_inferior": -0.05365247556943509,
+          "rel_superior": 0.04346467634593493
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 501,
-          "q10_crudo": -0.09261762414212327,
-          "q90_crudo": 0.0841759370759041,
+          "q_inf_crudo": -0.05740011022022806,
+          "q_sup_crudo": 0.049900980406990536,
           "heredado_de": null,
-          "rel_inferior": -0.09261762414212327,
-          "rel_superior": 0.0841759370759041
+          "rel_inferior": -0.05740011022022806,
+          "rel_superior": 0.049900980406990536
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 906,
-          "q10_crudo": -0.0942346811553304,
-          "q90_crudo": 0.08996809839574715,
+          "q_inf_crudo": -0.05747619141385582,
+          "q_sup_crudo": 0.04132247043808812,
           "heredado_de": null,
-          "rel_inferior": -0.0942346811553304,
-          "rel_superior": 0.08996809839574715
+          "rel_inferior": -0.05747619141385582,
+          "rel_superior": 0.049900980406990536
         }
       ]
     },
@@ -131,41 +131,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 246,
-          "q10_crudo": -0.04665934641184977,
-          "q90_crudo": 0.038867046106722314,
+          "q_inf_crudo": -0.0285091450566983,
+          "q_sup_crudo": 0.01650487752043217,
           "heredado_de": null,
-          "rel_inferior": -0.04665934641184977,
-          "rel_superior": 0.038867046106722314
+          "rel_inferior": -0.0285091450566983,
+          "rel_superior": 0.01650487752043217
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 237,
-          "q10_crudo": -0.06975632409278698,
-          "q90_crudo": 0.047926874867413316,
+          "q_inf_crudo": -0.037395170464978755,
+          "q_sup_crudo": 0.02070617580455547,
           "heredado_de": null,
-          "rel_inferior": -0.06975632409278698,
-          "rel_superior": 0.047926874867413316
+          "rel_inferior": -0.037395170464978755,
+          "rel_superior": 0.02070617580455547
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 447,
-          "q10_crudo": -0.08258886588835117,
-          "q90_crudo": 0.051217145621947624,
+          "q_inf_crudo": -0.041793718488011444,
+          "q_sup_crudo": 0.022603720377267322,
           "heredado_de": null,
-          "rel_inferior": -0.08258886588835117,
-          "rel_superior": 0.051217145621947624
+          "rel_inferior": -0.041793718488011444,
+          "rel_superior": 0.022603720377267322
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 786,
-          "q10_crudo": -0.08373417272927264,
-          "q90_crudo": 0.05003077112052601,
+          "q_inf_crudo": -0.0501651798739394,
+          "q_sup_crudo": 0.01066997954937493,
           "heredado_de": null,
-          "rel_inferior": -0.08373417272927264,
-          "rel_superior": 0.051217145621947624
+          "rel_inferior": -0.0501651798739394,
+          "rel_superior": 0.022603720377267322
         }
       ]
     },
@@ -182,41 +182,41 @@
           "desde": 1,
           "hasta": 3,
           "n": 273,
-          "q10_crudo": -0.05265700359367941,
-          "q90_crudo": 0.04609841936718083,
+          "q_inf_crudo": -0.027174329347842918,
+          "q_sup_crudo": 0.02620780768122688,
           "heredado_de": null,
-          "rel_inferior": -0.05265700359367941,
-          "rel_superior": 0.04609841936718083
+          "rel_inferior": -0.027174329347842918,
+          "rel_superior": 0.02620780768122688
         },
         {
           "desde": 4,
           "hasta": 6,
           "n": 267,
-          "q10_crudo": -0.06865685615365426,
-          "q90_crudo": 0.057400012725522406,
+          "q_inf_crudo": -0.03392965870792014,
+          "q_sup_crudo": 0.029726710179197813,
           "heredado_de": null,
-          "rel_inferior": -0.06865685615365426,
-          "rel_superior": 0.057400012725522406
+          "rel_inferior": -0.03392965870792014,
+          "rel_superior": 0.029726710179197813
         },
         {
           "desde": 7,
           "hasta": 12,
           "n": 507,
-          "q10_crudo": -0.07643200368964886,
-          "q90_crudo": 0.0600578945418389,
+          "q_inf_crudo": -0.037297459720868176,
+          "q_sup_crudo": 0.03404362542534456,
           "heredado_de": null,
-          "rel_inferior": -0.07643200368964886,
-          "rel_superior": 0.0600578945418389
+          "rel_inferior": -0.037297459720868176,
+          "rel_superior": 0.03404362542534456
         },
         {
           "desde": 13,
           "hasta": null,
           "n": 906,
-          "q10_crudo": -0.0898388234931971,
-          "q90_crudo": 0.0556981961616847,
+          "q_inf_crudo": -0.04196247794222571,
+          "q_sup_crudo": 0.02435956679486878,
           "heredado_de": null,
-          "rel_inferior": -0.0898388234931971,
-          "rel_superior": 0.0600578945418389
+          "rel_inferior": -0.04196247794222571,
+          "rel_superior": 0.03404362542534456
         }
       ]
     }
