@@ -70,3 +70,58 @@ ruido; SARIMAX empeora). Queda como control del usuario para escenarios, no como
 Smoke (Postgres local Afinia, 2027, Niño mar / Normal jul / Niña nov): ids 1-2 factores mar 0,9591, jul 1,0 (Normal neutra), nov 1,0154; id 3 apagado: pronóstico
 idéntico y `activo: false`; id 3 con `FORECAST_ENSO_POST_SARIMAX=on`: total anual -0,34 %; id 4 sin `ajuste_enso`.
 Suite: ver sessions/2026-12-14-mpm-oni.md.
+
+---
+
+# Rehecho del factor con sensibilidad a la temperatura (2026-12-15)
+
+## Por qué
+En producción (Afinia) el factor `share_fase/share_base` BAJABA marzo con Niño (-4,1 %): el "peso del mes en el año" cae si OTROS
+meses suben, aunque marzo no baje, y hay pocos años Niño. Contra la física (Niño = más calor = más demanda) y contra el id 4.
+
+## Método nuevo (`api/services/forecast_enso.py`)
+- `f = exp(beta_mes * (ONI_fase - ONI_normal))`, con `ENSO_PHASE_ONI` de `forecast.py` (NIÑO 0,9 / NORMAL -0,1 / NIÑA -0,8; importado).
+  NORMAL = 1 (neutra). Monótono por construcción (Niña <= Normal <= Niño). Tope `|f-1| <= 8 %` y todo lo demás (sin renormalizar,
+  interruptores `FORECAST_ENSO_POST*`, id 4 no se ajusta, deduplicado, guarda NaN) sin cambios.
+- `estimate_enso_sensitivity(hist)` (pura): `log(demand_value)` sin tendencia lineal anual ni efecto de mes (OLS) contra el ONI (parcializado
+  igual, Frisch-Waugh). `beta_mes` por mes calendario, encogida hacia `beta_pool` con `ENSO_SENS_SHRINK_K = 6` años equivalentes
+  (`(n*beta_mes + 6*beta_pool)/(n+6)`), PISO `beta_mes >= 0`, mínimo `ENSO_SENS_MIN_YEARS = 6` años completos (si no, `activo:false`).
+- `build_enso_hist` conserva `demand_value` y `temp_mean_mes` (de `climate_history.climate_frame`; puede ser NaN fuera del clima de referencia).
+- °C por unidad de ONI (anomalía mensual de temperatura vs ONI, mismo esquema, por mes con encogimiento; mes sin >= 3 datos de temperatura => `None`):
+  solo informativo, NO entra en el factor.
+- Afinia, historia completa 2011-2025 sin atípicos: `beta_pool` = +1,45 % por unidad de ONI; 0,40 °C por unidad de ONI.
+
+## Contrato (`ajuste_enso`)
+`meses[]` gana `delta_temp_c` (float|null) y `sensibilidad_pct_por_oni` (float); `modo = "sensibilidad_oni_sin_renormalizar_total_anual"`.
+`advertencias`: se quitan `no_mejora_error` y `signo_difiere_id4`; entra `mejora_con_fase_real` (más `ipc_total`, `tope_error` en ids 1-2).
+`validacion.backtest_mape_delta_pt = {"1": 0.405, "2": 0.538, "3": 0.248}`, `mejora_demostrada: true` (con la fase REAL; la fase elegida por el usuario es un supuesto).
+
+## Backtest hindcast 2022-2026 (fase real = ONI observado, 56 meses por modelo, sensibilidad solo con años anteriores)
+Script `backtest_enso.py` (corre el servicio real, crudo sin tope/override); datos `backtest_enso.csv` (nuevo), `backtest_enso_anterior.csv` (método
+viejo, intacto; su base coincide exactamente con la de hoy). MAPE %, mejora = base - método (positivo mejora):
+
+| Modelo | sin ajuste | anterior | mejora ant. (pt) | nuevo | mejora nuevo (pt) | meses mejora/empeora (nuevo) |
+|---|---|---|---|---|---|---|
+| RF | 4,879 | 4,804 | +0,075 | 4,474 | **+0,405** | 22 / 8 |
+| XGB | 5,435 | 5,151 | +0,284 | 4,897 | **+0,538** | 24 / 6 |
+| SARIMAX | 3,754 | 4,118 | -0,363 | 3,506 | **+0,248** | 21 / 9 |
+
+Solo meses Niño/Niña (31): RF +0,732, XGB +0,971, SARIMAX +0,449 pt (anterior: -0,017 / +0,140 / -0,333). Por fase real: Niña mejora en los 3
+(+1,14 / +0,89 / +0,77), Niño mejora (+0,29 / +1,06 / +0,11), Normal = 0 (neutra). Por año: 2022 y 2025 mejoran, 2023 mejora (menos que el método
+anterior en los 3 modelos), 2024 y 2026 ~0 (-0,07 a +0,02 pt). Cuidado: pocos episodios ENSO (2022 Niña, 2023 Niño, 2024-25) y la fase usada es la real
+(previsión perfecta de fase); el sesgo de sobreestimación en meses Niña explica buena parte de la mejora.
+**Criterio cumplido**: el método nuevo NO empeora RF/XGBoost frente a sin ajuste (mejora en ambos y también en SARIMAX).
+
+## Humo con Postgres local (Afinia, 2027, Niño mar y jul, Niña nov)
+| Mes | RF/XGB nuevo | anterior | id 4 | sensibilidad usada | ΔT |
+|---|---|---|---|---|---|
+| mar (Niño) | +1,23 % | -4,15 % | +1,64 % | 1,22 %/ONI | +0,53 °C |
+| jul (Niño) | +2,20 % | +0,35 % | +1,74 % | 2,17 %/ONI | +0,38 °C |
+| nov (Niña) | -1,52 % | +2,29 % | -1,61 % | 2,19 %/ONI | -0,21 °C |
+Total anual +0,17 % (RF y XGB). `{}` == sin campo (idéntico). Niño en TODOS los meses: efecto +1,2 a +3,5 % en ids 1-2 y +1,5 a +2,3 % en id 4; Niña: -0,9 a -2,4 %
+(ids 1-2) y -1,6 a -2,4 % (id 4). **El signo coincide con el id 4 en los 12 meses, para Niño y Niña** => se retira la advertencia `signo_difiere_id4`
+(verificado con datos de Afinia; con la sensibilidad con piso 0 un mes nunca se mueve en sentido contrario a la fase).
+
+## No hecho / notas
+- SARIMAX (id 3) sigue apagado por defecto (`FORECAST_ENSO_POST_SARIMAX=on`): ahora ya no empeora (+0,248 pt); activarlo es decisión de producto.
+- Producción sigue con el método anterior hasta desplegar (no se desplegó nada).
