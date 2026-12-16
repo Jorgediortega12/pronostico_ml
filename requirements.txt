@@ -28,6 +28,8 @@ python_jose==3.3.0
 python-multipart==0.0.12
 pytz==2024.2
 scikit_learn==1.7.0
+# statsmodels 0.14.4 llama a fmin_l_bfgs_b(disp=...), argumento que scipy eliminó en 1.18: sin este tope SARIMAX falla.
+scipy==1.16.3
 SQLAlchemy==2.0.35
 statsmodels==0.14.4
 tqdm==4.67.0
