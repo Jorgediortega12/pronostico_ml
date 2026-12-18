@@ -33,6 +33,39 @@ from training.common import data as demand_data
 
 logger = logging.getLogger(__name__)
 
+# Acotación del ajuste de escenario sobre el nowcast operativo.
+NOWCAST_SCENARIO_MIN_FACTOR = 0.8
+NOWCAST_SCENARIO_MAX_FACTOR = 1.25
+
+
+def _apply_scenario_to_nowcast(nowcast, targets, scenario_predictions, base_predictions):
+    """Aplica el escenario climático a los días con nowcast operativo.
+
+    El modelo climático es log-lineal y el escenario solo cambia el efecto de
+    temperatura, así que su efecto sobre un día es exactamente
+    ``pred_escenario / pred_soleado``. Ese factor se aplica al valor del
+    nowcast. Si el factor no es finito, la base no es positiva o el factor
+    queda fuera de [0,8; 1,25], el día queda sin ajustar. Devuelve un dict
+    nuevo (no muta ``nowcast``). ``MPM_NOWCAST_SCENARIO=off`` desactiva el ajuste.
+    """
+    if os.getenv("MPM_NOWCAST_SCENARIO", "").strip().lower() == "off":
+        return dict(nowcast)
+    adjusted = dict(nowcast)
+    for day, scenario_value, base_value in zip(targets, scenario_predictions, base_predictions):
+        if day not in adjusted:
+            continue
+        try:
+            scenario_value = float(scenario_value)
+            base_value = float(base_value)
+        except (TypeError, ValueError):
+            continue
+        if not (np.isfinite(scenario_value) and np.isfinite(base_value)) or base_value <= 0:
+            continue
+        factor = scenario_value / base_value
+        if NOWCAST_SCENARIO_MIN_FACTOR <= factor <= NOWCAST_SCENARIO_MAX_FACTOR:
+            adjusted[day] = adjusted[day] * factor
+    return adjusted
+
 
 class MPMService:
     def _parse_file_date(self, year: str, filename: str) -> tuple[str, datetime]:
@@ -756,6 +789,28 @@ class MPMService:
                 holidays=holidays | holidays_year(year + 1),
                 scenario=search.type,
             )
+            if (
+                nowcast
+                and search.type != 1
+                and os.getenv("MPM_NOWCAST_SCENARIO", "").strip().lower() != "off"
+            ):
+                # El escenario también debe mover los días con demanda operativa:
+                # se escala el nowcast por pred_escenario / pred_soleado.
+                try:
+                    base_predictions = weather_norm.forecast(
+                        model,
+                        search.id,
+                        targets=targets,
+                        observed=history,
+                        temperatures=temperatures,
+                        holidays=holidays | holidays_year(year + 1),
+                        scenario=1,
+                    )
+                    nowcast = _apply_scenario_to_nowcast(
+                        nowcast, targets, predictions, base_predictions
+                    )
+                except Exception as exc:  # degrada a nowcast sin ajuste por escenario
+                    logger.warning("Escenario sobre nowcast MPM no aplicado: %s", exc)
             predictions = [nowcast.get(day, value) for day, value in zip(targets, predictions)]
             historic = [demand_by_date[day] for day in dates if day in demand_by_date]
             total = float(sum(historic) + sum(predictions))
