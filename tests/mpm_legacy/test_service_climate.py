@@ -315,3 +315,75 @@ def test_incomplete_operational_days_are_not_used(service, op_db):
     result = _nowcast_predict(service, op_db)["prediction"]
     assert result[0] == pytest.approx(_demand(date(2025, 6, 11)), rel=1e-6)
     assert result[1:] == pytest.approx(plain[1:])
+
+
+# --- Escenario climático sobre días con nowcast operativo -------------------
+
+def _fake_nowcast(days_from=0):
+    """Nowcast simulado: valor fijo por día para los targets desde ``days_from``."""
+    def fake(self, db, requested_date, history, targets, holidays):
+        return {day: 2.0e7 for day in targets[days_from:]}
+    return fake
+
+
+@pytest.mark.parametrize("method", [2, 3])
+def test_nowcast_covering_all_targets_responds_to_scenario(service, monkeypatch, method):
+    monkeypatch.setattr(mpm_module.MPMService, "_operational_nowcast", _fake_nowcast())
+    hot, sunny, cool = (_predict(service, method, s)["prediction"] for s in (0, 1, 2))
+    assert sunny == [2.0e7] * len(sunny)
+    assert all(h > s > c for h, s, c in zip(hot, sunny, cool))
+
+
+@pytest.mark.parametrize("method", [2, 3])
+def test_sunny_with_nowcast_is_unchanged(service, monkeypatch, method):
+    monkeypatch.setattr(mpm_module.MPMService, "_operational_nowcast", _fake_nowcast(5))
+    calls = []
+    real = mpm_module.weather_norm.forecast
+
+    def spy(*args, **kwargs):
+        calls.append(kwargs["scenario"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(mpm_module.weather_norm, "forecast", spy)
+    sunny = _predict(service, method, 1)["prediction"]
+    assert calls == [1]  # sin corrida extra
+    assert sunny[5:] == [2.0e7] * (len(sunny) - 5)
+
+
+@pytest.mark.parametrize("method", [2, 3])
+def test_switch_off_restores_previous_behavior(service, monkeypatch, method):
+    monkeypatch.setattr(mpm_module.MPMService, "_operational_nowcast", _fake_nowcast())
+    monkeypatch.setenv("MPM_NOWCAST_SCENARIO", "off")
+    hot, sunny, cool = (_predict(service, method, s)["prediction"] for s in (0, 1, 2))
+    assert hot == sunny == cool == [2.0e7] * len(sunny)
+
+
+@pytest.mark.parametrize("method", [2, 3])
+def test_days_without_nowcast_are_untouched(service, monkeypatch, method):
+    plain = {s: _predict(service, method, s)["prediction"] for s in (0, 2)}
+    monkeypatch.setattr(mpm_module.MPMService, "_operational_nowcast", _fake_nowcast(5))
+    for s in (0, 2):
+        with_nowcast = _predict(service, method, s)["prediction"]
+        assert with_nowcast[:5] == plain[s][:5]
+        assert with_nowcast[5:] != plain[s][5:]
+
+
+def test_scenario_factor_guard_on_anomalous_values():
+    days = [date(2025, 6, d) for d in range(10, 17)]
+    nowcast = {d: 100.0 for d in days}
+    base = [100.0, 0.0, float("nan"), 100.0, 100.0, -5.0, 100.0]
+    scen = [110.0, 110.0, 110.0, 200.0, 50.0, 110.0, float("inf")]
+    out = mpm_module._apply_scenario_to_nowcast(nowcast, days, scen, base)
+    assert out[days[0]] == pytest.approx(110.0)
+    assert [out[d] for d in days[1:]] == [100.0] * 6  # base<=0, NaN, >1,25, <0,8, base<0, inf
+    assert nowcast == {d: 100.0 for d in days}  # no muta la entrada
+    # límites inclusivos
+    edge = mpm_module._apply_scenario_to_nowcast(
+        {days[0]: 100.0, days[1]: 100.0}, days[:2], [125.0, 80.0], [100.0, 100.0])
+    assert edge[days[0]] == pytest.approx(125.0) and edge[days[1]] == pytest.approx(80.0)
+
+
+def test_scenario_helper_skips_days_without_nowcast():
+    days = [date(2025, 6, 10), date(2025, 6, 11)]
+    out = mpm_module._apply_scenario_to_nowcast({days[1]: 10.0}, days, [120.0, 120.0], [100.0, 100.0])
+    assert out == {days[1]: pytest.approx(12.0)}
