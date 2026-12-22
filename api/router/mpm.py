@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from ..config.database import get_db
 from ..services.mpm import MPMService
 from ..services.mpm_performance import DEFAULT_MONTHS, MAX_CUT_DAY, MAX_MONTHS, MPMPerformanceService
+from ..services.mpm_convergence import DEFAULT_MONTHS as CONVERGENCE_DEFAULT_MONTHS, MAX_MONTHS as CONVERGENCE_MAX_MONTHS, MPMConvergenceService
 from ..services.log_service import log_error
 from ..services.auth_service import get_current_user
 from ..config.schemas import MPMPredictSchema
@@ -88,3 +89,21 @@ def get_performance(
     except Exception as e:
         log_error(db=db, action="get_performance_mpm", user_id=current_user, error=e)
         raise HTTPException(status_code=422, detail=f"Exception on get_performance: {str(e)}")
+
+
+@router.get("/convergence/")
+def get_convergence(
+    months: int = Query(CONVERGENCE_DEFAULT_MONTHS, ge=1, le=CONVERGENCE_MAX_MONTHS),
+    db: Session = Depends(get_db),
+    service: MPMConvergenceService = Depends(),
+    current_user: str = Depends(get_current_user),
+):
+    """Convergencia del pronóstico (error a 1..5 días y cierre del mes por corte) frente a un promedio móvil."""
+    try:
+        return service.get_convergence(db=db, months=months)
+    except HTTPException as e:
+        log_error(db=db, action="get_convergence_mpm", user_id=current_user, error=e)
+        raise e
+    except Exception as e:
+        log_error(db=db, action="get_convergence_mpm", user_id=current_user, error=e)
+        raise HTTPException(status_code=422, detail=f"Exception on get_convergence: {str(e)}")
